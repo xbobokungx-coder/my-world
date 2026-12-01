@@ -4949,7 +4949,7 @@ function drawNight(dark, now) {
   lctx.globalCompositeOperation = 'destination-out'; lctx.setTransform(zoom, 0, 0, zoom, -camX * zoom, -camY * zoom);
   const hole = (x, y, r, inner) => { const g = lctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(inner, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); lctx.fillStyle = g; lctx.beginPath(); lctx.arc(x, y, r, 0, 7); lctx.fill(); };
   const fx = FIRE.x * TS + 16, fy = FIRE.y * TS + 12, fr = TS * 10.5 * (1 + Math.sin(now / 130) * 0.02 + Math.sin(now / 71) * 0.015);
-  if (inTown()) hole(fx, fy, fr, 0.3);
+  if (inTown()) { if (xmOn()) hole(fx, fy - 20, TS * 10.5 * xmGlow(now), 0.3); else hole(fx, fy, fr, 0.3); } // XMAS: ต้นคริสต์มาสแทนกองไฟ
   const [hl, hy] = caveLamp; if (inTown()) hole(hl, hy, TS * 2, 0.35); // ตะเกียงหน้าถ้ำเหมือง
   if (lkOn()) for (const [qx, qy, qr] of lkLights(now)) hole(qx, qy, qr, 0.3); // LOYKRATHONG: แสงเทียนกระทง/โคมสะพาน/เทียนริมสระ
   const LH = inTown() && builtProj.has('lighthouse') && Shared.LIGHTHOUSE, lx = LH ? (LH.x0 + (LH.x1 - LH.x0 + 1) / 2) * TS : 0, ly = LH ? LH.y0 * TS + 39 : 0, lAng = now / 1800; // ประภาคาร: ห้องตะเกียงอยู่ใกล้ยอดหอ ลำแสงหมุนรอบ ~11 วินาที
@@ -4979,7 +4979,7 @@ function drawNight(dark, now) {
   if (inJungle()) { warm(35.5 * TS, 5.5 * TS, TS * 4.5, 0.26 * Math.min(1, dark * 1.2)); warm(37 * TS, 26 * TS, TS * 3, 0.14 * Math.min(1, dark * 1.2)); }
   if (cave) for (const [x, y] of caveTorches) { warm(x, y, TS * 3.2, 0.22 + Math.sin(now / 90 + y) * 0.03); ctx.fillStyle = 'rgba(255,190,90,.55)'; ctx.fillRect(x - 3, y - 6 - (Math.sin(now / 80 + x) > 0 ? 2 : 0), 6, 6); } // แสงอุ่น + ไฟวูบ
   if (lkOn()) for (const [qx, qy, qr] of lkLights(now)) warm(qx, qy, qr * 0.8, 0.2 * Math.min(1, dark * 1.2)); // LOYKRATHONG
-  if (inTown()) { warm(fx, fy, fr * 0.8, 0.28 * Math.min(1, dark * 1.2)); warm(hl, hy, TS * 1.8, 0.25 * Math.min(1, dark * 1.2)); } for (const p of players.values()) if (p.lamp) warm(...pj(p.x, p.y, 4), TS * 5, 0.16 * Math.min(1, dark * 1.2));
+  if (inTown()) { if (xmOn()) warm(fx, fy - 20, TS * 8.4 * xmGlow(now), 0.28 * Math.min(1, dark * 1.2)); else warm(fx, fy, fr * 0.8, 0.28 * Math.min(1, dark * 1.2)); /* XMAS */ warm(hl, hy, TS * 1.8, 0.25 * Math.min(1, dark * 1.2)); } for (const p of players.values()) if (p.lamp) warm(...pj(p.x, p.y, 4), TS * 5, 0.16 * Math.min(1, dark * 1.2));
   ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
@@ -5072,7 +5072,7 @@ function drawMini(now) {
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `${Math.round((big ? 15 : 11) * k)}px sans-serif`;
   if (inTown()) for (const b of BUILDINGS) g.fillText(b.sign, (b.x0 + b.x1 + 1) / 2 * sx, (b.y0 + b.y1 + 1) / 2 * sy + 2 * k);
-  if (inTown()) { g.fillText('🏠', (Shared.HOUSE_DOOR.x + 0.5) * sx, (Shared.HOUSE_BLD.y0 + 1.5) * sy); g.fillText('🌾', 10.5 * sx, 15.5 * sy); g.fillText('🐄', 54 * sx, 21 * sy); g.fillText('🌊', 43 * sx, 38 * sy); g.fillText('🐖', 59.5 * sx, 11.5 * sy); g.fillText('🔥', FIRE.x * sx + sx / 2, FIRE.y * sy + sy / 2); }
+  if (inTown()) { g.fillText('🏠', (Shared.HOUSE_DOOR.x + 0.5) * sx, (Shared.HOUSE_BLD.y0 + 1.5) * sy); g.fillText('🌾', 10.5 * sx, 15.5 * sy); g.fillText('🐄', 54 * sx, 21 * sy); g.fillText('🌊', 43 * sx, 38 * sy); g.fillText('🐖', 59.5 * sx, 11.5 * sy); g.fillText(xmOn() ? '🎄' : '🔥', FIRE.x * sx + sx / 2, FIRE.y * sy + sy / 2); }
   g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 1.5 * k; g.strokeRect(camX / TS * sx, camY / TS * sy, vw / TS * sx, vh / TS * sy);
   const list = [...players.values()].sort((a, b) => (a === me) - (b === me));
   g.font = `bold ${Math.round((big ? 11 : 9) * k)}px ${FONT}`;
@@ -5617,6 +5617,57 @@ function reportClientErr(tag, e) {
 window.addEventListener('error', e => /^ResizeObserver/.test(e.message || '') || reportClientErr('win', (e.message || '') + ' @' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || 0)));
 const safeDraw = (o, tag) => { ctx.save(); try { o.f(); } catch (e) { reportClientErr(tag, e); } finally { ctx.restore(); } };
 // ======================================================================
+// ธีมคริสต์มาส (ฉากเมืองหลัก) — โค้ดทั้งหมดของธีมอยู่ในบล็อกนี้ + จุดเรียก 5 จุด (ค้นหา "XMAS")
+// สวิตช์เดียวอยู่ที่ public/theme.js: THEME_CHRISTMAS = false → ฉากเดิมทุกอย่าง (กองไฟ ไม่มีต้นคริสต์มาส/แซนตา/กวาง) • วาดอย่างเดียว ไม่แตะ MAP/การชน/การเดิน/input/server/shared
+// จุดเรียก: step() xmDrawHalo (แสงใต้ต้น ใต้ตัวละคร) • step() เรียงลึกตื้น: xmDrawTree แทนกองไฟ + xmPushDepth (แซนตา/กวาง) • drawNight() xmGlow ×2 (ช่องแสง + แสงอุ่น) • แผนที่ย่อ 🎄 แทน 🔥
+// ภาพจาก My_Art อยู่ที่ /pack/christmas/ (ต้นไม้ 60x72 วาด 2x • halo 120x120 วาด 2x • แซนตา/กวางวาด 1x) ไม่มีไฟล์ต้นไม้ = ใช้กองไฟเดิม
+// ลดการเคลื่อนไหว (prefers-reduced-motion): แสงรัศมีและไฟบนต้นนิ่ง แซนตาไม่โยก กวางไม่เปลี่ยนท่า
+// ======================================================================
+const xmOn = () => typeof THEME_CHRISTMAS !== 'undefined' && THEME_CHRISTMAS && inTown();
+const XM_MQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+const xmStill = () => !!(XM_MQ && XM_MQ.matches);
+const xmArt = {};
+const xmImg = n => { let im = xmArt[n]; if (!im) { im = xmArt[n] = new Image(); im.onerror = () => { im.bad = true; }; im.src = `/pack/christmas/${n}.png`; } return im.complete && im.naturalWidth && !im.bad ? im : null; };
+const XM_TREE = { x: FIRE.x * TS + 16, y: FIRE.y * TS + 28, s: 2 }; // โคนต้นตรงที่เดิมของกองไฟ (ช่อง 33,26) • สูง ~4.5 ช่อง
+// แซนตา (39,24) มุมตะวันออก • กวาง 2 ตัวมุมตะวันตกเฉียงเหนือ (27,23) (30,23) ห่างกัน 3 ช่อง ไม่ทับทางสายกลาง • ตกแต่งอย่างเดียว ไม่อยู่ใน MAP
+const XM_PROPS = [{ n: 'santa-claus-01', tx: 39, ty: 24, s: 1.5 }, { deer: 1, tx: 27, ty: 23, s: 1.5, ph: 0 }, { deer: 1, tx: 30, ty: 23, s: 1.5, ph: 1 }];
+const xmFadeA = {};
+function xmFade(key, cx, by, w, h) { // มีผู้เล่นยืนหลังของตกแต่ง (ลึกกว่า ซ้อนกับภาพ) → โปร่งลง ไม่บังตัวละคร
+  let t = 1;
+  for (const p of players.values()) { const d = p.y + 12; if (d < by && d > by - h && Math.abs(p.x - cx) < w / 2 + 8) { t = 0.5; break; } }
+  const a = xmFadeA[key] === undefined ? 1 : xmFadeA[key]; return (xmFadeA[key] = a + (t - a) * 0.2);
+}
+const xmGlow = now => (xmStill() ? 1 : 1 + Math.sin(now / 520) * 0.025 + Math.sin(now / 197) * 0.015); // ตัวคูณรัศมีแสงกลางคืนกะพริบเบาๆ
+function xmDrawHalo(now) { // แสงรัศมีอ่อนใต้ต้น (วาดใต้ตัวละคร เหมือนต้นตะเคียน)
+  const im = xmImg('tree-xmas-halo'); if (!im) return;
+  const { x, y } = XM_TREE, S = 2 * (xmStill() ? 1 : 1 + Math.sin(now / 900) * 0.014), w = im.width * S, h = im.height * S;
+  if (x + w / 2 < camX || x - w / 2 > camX + vw || y + h / 2 < camY || y - h / 2 > camY + vh) return;
+  ctx.imageSmoothingEnabled = false; ctx.globalAlpha = xmStill() ? 0.85 : 0.8 + Math.sin(now / 900) * 0.1;
+  ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - 8 - h / 2), Math.round(w), Math.round(h)); ctx.globalAlpha = 1;
+}
+function xmDrawTree(now) { // แทนกองไฟ: ต้นคริสต์มาส + ไฟหลายสีกะพริบเบาๆ
+  const im = xmImg('tree-xmas-lights-gifts'); if (!im) return drawFire(now);
+  const { x: bx, y: by, s: S } = XM_TREE, w = im.width * S, h = im.height * S, fa = xmFade('tree', bx, by, w * 0.6, h);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 34, 9, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = fa; ctx.drawImage(im, Math.round(bx - w / 2), by - h, w, h);
+  const COL = ['#ff4040', '#ffd84a', '#5ab4ff', '#6dff7a'];
+  for (let i = 0; i < 12; i++) { // ไฟกะพริบ: จุดกระจายในทรงกรวยของต้น
+    const f = 0.18 + ((i * 37) % 11) / 11 * 0.55, side = (((i * 53) % 7) / 6 - 0.5) * 2, X = Math.round(bx + side * f * w * 0.36), Y = Math.round(by - h + f * h * 0.95 + 6);
+    const a = xmStill() ? 0.6 : 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(now / 380 + i * 2.1));
+    ctx.globalAlpha = a * fa; ctx.fillStyle = COL[i % 4]; ctx.fillRect(X - 1, Y - 1, 3, 3); ctx.globalAlpha = a * fa * 0.25; ctx.fillRect(X - 3, Y - 3, 7, 7);
+  }
+  ctx.globalAlpha = 1;
+}
+function xmDrawProp(P, now) { // แซนตา/กวาง: เท้าอยู่กลางช่อง • แซนตาโยกเบาๆ กวางสลับท่าเดิน/ก้มกินหญ้าช้าๆ
+  const still = xmStill(), n = P.deer ? (still || ((now / 2600 + P.ph * 1.3) % 3 > 1) ? 'reindeer-01' : 'reindeer-02') : P.n, im = xmImg(n); if (!im) return;
+  const cx = P.tx * TS + 16, by = P.ty * TS + 28, w = Math.round(im.width * P.s), h = Math.round(im.height * P.s), bob = !P.deer && !still ? Math.round(Math.sin(now / 700)) : 0;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(cx, by - 1, w * 0.4, 5, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = xmFade(P.tx + ',' + P.ty, cx, by, w, h); ctx.drawImage(im, Math.round(cx - w / 2), by - h + bob, w, h); ctx.globalAlpha = 1;
+}
+function xmPushDepth(list, now) { for (const P of XM_PROPS) { const cx = P.tx * TS + 16, by = P.ty * TS + 28; if (cx > camX - 80 && cx < camX + vw + 80 && by > camY - 80 && by < camY + vh + 80) list.push({ y: by, f: () => xmDrawProp(P, now) }); } }
+// ======================================================================
 // ธีมลอยกระทง (ฉากเมืองหลัก) — โค้ดทั้งหมดของธีมอยู่ในบล็อกนี้ + จุดเรียก 5 จุด (ค้นหา "LOYKRATHONG")
 // สวิตช์เดียว: THEME_LOYKRATHONG = false → ฉากเดิมทุกอย่าง (ปลา + ใบบัวกลับมา ไม่มีกระทง/โคม/ไฟ/เทียน) • วาดอย่างเดียว ไม่แตะ MAP/การชน/การเดิน/input/server/shared
 // จุดเรียก: step() ข้ามปลา+ใบบัวเมื่อธีมเปิด • step() lkDrawWater+lkDrawShore (ใต้ตัวละคร) • step() lkPushDepth (โคมสะพาน เรียงลึกตื้นกับตัวละคร) • drawNight() lkLights ×2 (ช่องแสง + แสงอุ่น)
@@ -5905,6 +5956,7 @@ function step(now) {
   }
   // LOYKRATHONG: กระทงในสระ + ไฟร้อยสาย/เทียนริมสระ (ใต้ตัวละคร) • ปลา+ใบบัวถูกข้ามด้านบนเมื่อธีมเปิด
   if (lkOn()) { lkDrawWater(now); lkDrawShore(now); }
+  if (xmOn()) xmDrawHalo(now); // XMAS: แสงรัศมีใต้ต้นคริสต์มาส
   if (pondArt && inTown() && !lkOn()) { // ของตกแต่งสระจากแพ็ก (ธีมลอยกระทงเปิด = ไม่วาด ให้ธีมคุมฉากเอง) (ภาพล้วน ไม่กระทบช่องเดิน): ดอกบัวใหญ่ 2 จุด กกกับหินมอสริมหาด
     const G = PondArt.giant(), sp = (tx, ty, c, bottom) => { // วางกลางช่อง (bottom = ชิดขอบล่างช่อง) เฉพาะที่เป็นน้ำ/ทรายตามที่เรียก
       const cx = Math.round((tx + 0.5) * TS), cy = Math.round((ty + (bottom ? 1 : 0.5)) * TS);
@@ -5956,7 +6008,8 @@ function step(now) {
   if (lkOn()) lkPushDepth(list, now); // LOYKRATHONG: โคมบนสะพาน (เรียงลึกตื้นกับตัวละคร)
   // กองไฟ + ที่นั่งในลานกลางหมู่บ้าน (ที่นั่งไม่ใช่สิ่งกีดขวาง วาดอยู่ใต้ตัวละคร)
   if (inTown()) for (const s of SEATS) if (s.x >= x0 - 1 && s.x <= x1 + 1 && s.y >= y0 - 1 && s.y <= y1 + 1) list.push({ y: s.y * TS + 12, f: () => drawSeat(s) });
-  if (inTown()) if (FIRE.x >= x0 - 1 && FIRE.x <= x1 + 1 && FIRE.y >= y0 - 1 && FIRE.y <= y1 + 1) list.push({ y: FIRE.y * TS + 28, f: () => drawFire(now) });
+  if (inTown()) if (FIRE.x >= x0 - 1 && FIRE.x <= x1 + 1 && FIRE.y >= y0 - 1 && FIRE.y <= y1 + 1) list.push({ y: FIRE.y * TS + 28, f: () => (xmOn() ? xmDrawTree(now) : drawFire(now)) }); // XMAS: ต้นคริสต์มาสแทนกองไฟ (ไม่มีภาพ = กองไฟเดิม)
+  if (xmOn()) xmPushDepth(list, now); // XMAS: แซนตา + กวาง (เรียงลึกตื้นกับตัวละคร)
   if (inTown()) for (const [hx, hy] of Shared.BEE.hives) list.push({ y: (hy + 1) * TS - 2, f: () => drawHive(hx, hy, now) });
   if (inTown()) for (const key of Object.keys(Shared.PENS)) list.push({ y: (Shared.PENS[key].sign[1] + 1) * TS, f: () => drawPenSign(key) });
   if (inTown()) for (const c of animals.values()) list.push({ y: c.y + 8, f: () => { (c.type === 'cow' ? drawCow : c.type === 'pig' ? drawPig : ANIMAL_DRAW[c.type] || drawChicken)(c, now); animalFx(c, now, ANIMAL_TOP[c.type] || 14); hungerMark(c, now); } });

@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#2d4a2b">
 <title>My World</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="theme.js"></script>
 <style>
   :root { --ink:#4a3a28; --paper:#fff8e7; --edge:#d9b97a; --accent:#e8a33d; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -111,7 +112,34 @@
   /* ปุ่ม 9-slice (btn.png 192x96 @2x, slice 28 = 14px) • กดค้าง = btn-pressed.png • ไม่มีไฟล์ = ไล่สีทองใน padding-box */
   #login #go { margin:2px 0 0; padding:4px 8px; border:14px solid transparent; border-image:url(/pack/loykrathong/btn.png) 28 fill/14px stretch; border-radius:0; background:linear-gradient(#f6b64a,#e08a1e); background-clip:padding-box; color:#3a2008; text-shadow:0 1px 0 rgba(255,235,190,.6); animation:none; }
   #login #go:active { border-width:14px; border-image-source:url(/pack/loykrathong/btn-pressed.png); transform:none; }
-  .sw { width:30px; height:30px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,0,0,.2); cursor:pointer; }
+  /* ---------- ธีมคริสต์มาส (theme.js ใส่คลาส .xmas ที่ <html> • THEME_CHRISTMAS=false = ไม่มีผลเลย) ----------
+     ภาพ My_Art: /pack/christmas/ bg-christmas-snow-town.png • login-lights-strip.png • login-star-01.png (กรอบแดง-เขียวกับปุ่มแดงทำด้วย CSS) */
+  #login .xscene, #login .xm { display:none; }
+  .xmas #login .scene > :not(.xscene) { display:none; }
+  .xmas #login .xscene { display:block; position:absolute; inset:0; }
+  .xmas #login { background:linear-gradient(#0b1a38,#1d3a6b 60%,#e8eef7 100%); color:#fff; }
+  .xmas #login .xbg { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center bottom; }
+  .xmas #login .snow { position:absolute; inset:0; background-repeat:repeat; animation:xmSnow 11s linear infinite; opacity:.9; }
+  .xmas #login .snow.s1 { background-image:radial-gradient(2px 2px at 20px 30px,#fff 50%,transparent),radial-gradient(3px 3px at 90px 80px,#fff 50%,transparent),radial-gradient(2px 2px at 160px 140px,#fff 50%,transparent),radial-gradient(2px 2px at 60px 170px,#fff 50%,transparent); background-size:200px 200px; }
+  .xmas #login .snow.s2 { background-image:radial-gradient(3px 3px at 40px 60px,#fff 55%,transparent),radial-gradient(4px 4px at 200px 150px,#fff 55%,transparent),radial-gradient(3px 3px at 130px 250px,#fff 55%,transparent); background-size:300px 300px; animation-duration:7s; opacity:.75; }
+  @keyframes xmSnow { to { background-position:-40px 200px; } }
+  @media (prefers-reduced-motion:reduce) { .xmas #login .snow { animation-duration:45s; } .xmas #login .snow.s2 { animation-duration:30s; } }
+  .xmas #login .panel { margin-top:26px; border:10px solid #b3261e; border-image:none; border-radius:6px; background:#fff8ee; color:#3a2a22;
+    box-shadow:inset 0 0 0 4px #2f7d3a,inset 0 0 0 6px #f6d77a,0 0 26px rgba(255,210,120,.4),0 6px 0 rgba(0,0,0,.35); filter:none; }
+  .xmas #login .panel::before { content:''; position:absolute; left:50%; top:-26px; width:256px; height:16px; margin-left:-128px; background:url(/pack/christmas/login-lights-strip.png) center/256px 16px no-repeat; image-rendering:pixelated; pointer-events:none; }
+  .xmas #login .panel::after { content:''; position:absolute; right:-14px; top:-30px; width:40px; height:40px; background:url(/pack/christmas/login-star-01.png) center/40px 40px no-repeat; image-rendering:pixelated; pointer-events:none; }
+  .xmas #login .lk { display:none; }
+  .xmas #login h1 .xm { display:inline; }
+  .xmas #login h1 .logo { display:none; }
+  .xmas #login h1.art .ht { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; }
+  .xmas #login h1 { color:#b3261e; text-shadow:0 2px 0 rgba(255,255,255,.8); }
+  .xmas #login p { color:#4a3a2c; }
+  .xmas #login p small.xm { display:block; color:#2f7d3a; font-weight:700; }
+  .xmas #login .panel input[type=text], .xmas #login .panel input[type=password] { border:3px solid #2f7d3a; background:#fffdf7; color:#3a2a22; }
+  .xmas #login .panel input::placeholder { color:#7a6a58; }
+  .xmas #login .panel input:focus { border-color:#b3261e; box-shadow:0 0 0 3px rgba(179,38,30,.3); }
+  .xmas #login #go, .xmas #login #go:active { border:3px solid #7d130e; border-image:none; border-radius:4px; padding:6px 8px; background:linear-gradient(#e8473d,#b3261e); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.4); box-shadow:0 4px 0 #7d130e; }
+  .xmas #login #go:active { transform:translateY(2px); box-shadow:0 2px 0 #7d130e; }  .sw { width:30px; height:30px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 2px rgba(0,0,0,.2); cursor:pointer; }
   .sw.sel { box-shadow:0 0 0 3px var(--ink); transform:scale(1.12); }
   #loginErr { color:#c0392b; min-height:20px; font-size:14px; margin-bottom:6px; }
 
@@ -1039,6 +1067,7 @@
     <img class="bgimg" src="/pack/loykrathong/bg.png" alt="" onload="document.getElementById('login').classList.add('bgart')" onerror="this.remove()"><div class="stars"></div><div class="moon"></div>
     <div class="kom m1"></div><div class="kom m2"></div><div class="kom m3"></div><div class="kom m4"></div><div class="kom m5"></div><div class="kom m6"></div><div class="kom m7"></div>
     <div class="water"></div><div class="shimmer"></div>
+    <div class="xscene"><img class="xbg" src="/pack/christmas/bg-christmas-snow-town.png" alt="" onerror="this.remove()"><div class="snow s1"></div><div class="snow s2"></div></div>
     <!-- กระทงลอย: ใส่ภาพ My_Art ที่ /pack/loykrathong/krathong-N.png (ไม่มีไฟล์ = ใช้กระทง CSS แทน) -->
     <div class="kt k1"><div class="in"><span class="fb"><i></i></span><img src="/pack/loykrathong/krathong-1.png" alt="" onload="this.parentNode.parentNode.classList.add('art')" onerror="this.remove()"></div></div>
     <div class="kt k2"><div class="in"><span class="fb"><i></i></span><img src="/pack/loykrathong/krathong-2.png" alt="" onload="this.parentNode.parentNode.classList.add('art')" onerror="this.remove()"></div></div>
@@ -1050,8 +1079,8 @@
     <div class="kt k8"><div class="in"><span class="fb"><i></i></span><img src="/pack/loykrathong/krathong-2.png" alt="" onload="this.parentNode.parentNode.classList.add('art')" onerror="this.remove()"></div></div>
   </div>
   <div class="panel">
-    <h1><img class="logo" src="/pack/loykrathong/logo.png" alt="" onload="this.parentNode.classList.add('art')" onerror="this.remove()"><span class="ht"><span class="lg">🏮</span> My World</span></h1>
-    <p>ฟาร์มเล็กๆ ที่เพื่อนๆ มาอยู่ด้วยกันได้<small>🪷 ค่ำคืนลอยกระทงริมน้ำ 🪷</small></p>
+    <h1><img class="logo" src="/pack/loykrathong/logo.png" alt="" onload="this.parentNode.classList.add('art')" onerror="this.remove()"><span class="ht"><span class="lg lk">🏮</span><span class="xm">🎄</span> My World</span></h1>
+    <p>ฟาร์มเล็กๆ ที่เพื่อนๆ มาอยู่ด้วยกันได้<small class="lk">🪷 ค่ำคืนลอยกระทงริมน้ำ 🪷</small><small class="xm">🎄 สุขสันต์วันคริสต์มาส 🎄</small></p>
     <div id="loginErr"></div>
     <input id="name" type="text" maxlength="12" placeholder="ชื่อตัวละครของคุณ" autocomplete="off">
     <input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="PIN 4–6 หลัก (ต้องใส่)" aria-label="PIN 4–6 หลัก ตั้งไว้กันคนอื่นใช้ชื่อคุณ" autocomplete="off" style="margin-top:8px">
