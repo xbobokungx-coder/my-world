@@ -5628,7 +5628,7 @@ const XM_MQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)')
 const xmStill = () => !!(XM_MQ && XM_MQ.matches);
 const xmArt = {};
 const xmImg = n => { let im = xmArt[n]; if (!im) { im = xmArt[n] = new Image(); im.onerror = () => { im.bad = true; }; im.src = `/pack/christmas/${n}.png`; } return im.complete && im.naturalWidth && !im.bad ? im : null; };
-const XM_TREE = { x: FIRE.x * TS + 16, y: FIRE.y * TS + 28, s: 2 }; // โคนต้นตรงที่เดิมของกองไฟ (ช่อง 33,26) • สูง ~4.5 ช่อง
+const XM_TREE = { x: FIRE.x * TS + 16, y: FIRE.y * TS + 28, s: 1.5, img: 'tree-xmas-sacred-v4-96x112', halo: 'tree-xmas-sacred-v4-halo-160', haloCy: 96, treeH: 112 }; // โคนต้นตรงที่เดิมของกองไฟ (ช่อง 33,26) • ต้นรอบ 4 (96x112) วาด 1.5x = สูง 168px ≈ 5.25 ช่อง (ตะเคียน ~4.7) • halo กึ่งกลางอยู่ y=96 ของต้น • ไฟล์เดิม tree-xmas-lights-gifts/tree-xmas-halo ยังอยู่ใน pack
 // แซนตา (39,24) มุมตะวันออก • กวาง 2 ตัวมุมตะวันตกเฉียงเหนือ (27,23) (30,23) ห่างกัน 3 ช่อง ไม่ทับทางสายกลาง • ตกแต่งอย่างเดียว ไม่อยู่ใน MAP
 const XM_PROPS = [{ n: 'santa-claus-01', tx: 39, ty: 24, s: 1.5 }, { deer: 1, tx: 27, ty: 23, s: 1.5, ph: 0 }, { deer: 1, tx: 30, ty: 23, s: 1.5, ph: 1 }];
 const xmFadeA = {};
@@ -5639,14 +5639,14 @@ function xmFade(key, cx, by, w, h) { // มีผู้เล่นยืนห�
 }
 const xmGlow = now => (xmStill() ? 1 : 1 + Math.sin(now / 520) * 0.025 + Math.sin(now / 197) * 0.015); // ตัวคูณรัศมีแสงกลางคืนกะพริบเบาๆ
 function xmDrawHalo(now) { // แสงรัศมีอ่อนใต้ต้น (วาดใต้ตัวละคร เหมือนต้นตะเคียน)
-  const im = xmImg('tree-xmas-halo'); if (!im) return;
-  const { x, y } = XM_TREE, S = 2 * (xmStill() ? 1 : 1 + Math.sin(now / 900) * 0.014), w = im.width * S, h = im.height * S;
+  const im = xmImg(XM_TREE.halo); if (!im) return;
+  const { x, y: y0 } = XM_TREE, y = y0 - (XM_TREE.treeH - XM_TREE.haloCy) * XM_TREE.s + 8, S = XM_TREE.s * (xmStill() ? 1 : 1 + Math.sin(now / 900) * 0.014), w = im.width * S, h = im.height * S;
   if (x + w / 2 < camX || x - w / 2 > camX + vw || y + h / 2 < camY || y - h / 2 > camY + vh) return;
   ctx.imageSmoothingEnabled = false; ctx.globalAlpha = xmStill() ? 0.85 : 0.8 + Math.sin(now / 900) * 0.1;
   ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - 8 - h / 2), Math.round(w), Math.round(h)); ctx.globalAlpha = 1;
 }
 function xmDrawTree(now) { // แทนกองไฟ: ต้นคริสต์มาส + ไฟหลายสีกะพริบเบาๆ
-  const im = xmImg('tree-xmas-lights-gifts'); if (!im) return drawFire(now);
+  const im = xmImg(XM_TREE.img); if (!im) return drawFire(now);
   const { x: bx, y: by, s: S } = XM_TREE, w = im.width * S, h = im.height * S, fa = xmFade('tree', bx, by, w * 0.6, h);
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(bx, by - 2, 34, 9, 0, 0, 7); ctx.fill();
