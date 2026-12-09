@@ -5678,7 +5678,7 @@ const THEME_LOYKRATHONG = false;
 const lkOn = () => THEME_LOYKRATHONG && inTown();
 const LK_MQ = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 const lkStill = () => !!(LK_MQ && LK_MQ.matches);
-const LK_KR_IMGS = [1, 2, 3].map(n => { const im = new Image(); im.src = `/pack/loykrathong/krathong-${n}.png`; return im; });
+const LK_KR_IMGS = (THEME_LOYKRATHONG ? [1, 2, 3] : []).map(n => { const im = new Image(); im.src = `/pack/loykrathong/krathong-${n}.png`; return im; });
 const lkArt = {}; // ภาพเสริมจาก My_Art (โหลดตอนเรียกครั้งแรก ไม่มีไฟล์ = null → ใช้ placeholder)
 const lkImg = n => { let im = lkArt[n]; if (!im) { im = lkArt[n] = new Image(); im.onerror = () => { im.bad = true; }; im.src = `/pack/loykrathong-town/${n}.png`; } return im.complete && im.naturalWidth && !im.bad ? im : null; };
 // กระทงในสระ: x,y = จุดกลาง (ช่อง) ax = แกว่งซ้ายขวา (ช่อง) sp = ความเร็ว s = ขนาด • ทุกจุดอยู่ในน้ำ (วงรีสระ (43,38) 12×5 ระยะ ≤ 0.93) ตัดสะพาน/เกาะออกตอนวาด

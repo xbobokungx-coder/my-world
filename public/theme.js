@@ -1,9 +1,14 @@
-// สวิตช์ธีมตามเทศกาลของ My-World (โหลดก่อน game.js ทั้งหน้า Login และฉากเมือง)
-// ธีมคริสต์มาส: true = เปิด (Login + ต้นคริสต์มาส/แซนตา/กวางในเมือง) • false = กลับธีมเดิมทั้งหมด
-// ธีมลอยกระทงมีสวิตช์ของตัวเองใน game.js (THEME_LOYKRATHONG) ไม่เกี่ยวกับไฟล์นี้
-// ตั้งค่าได้บรรทัดเดียวด้านล่าง
-//
+// สวิตช์ธีมของ My-World (โหลดก่อน game.js ทั้งหน้า Login และฉากเมือง) • แก้ได้ที่ 2 บรรทัดนี้เท่านั้น
+// LOGIN_THEME: 'default' = หน้า Login ปกติ (ทุ่งหญ้า แม่น้ำ หมู่บ้าน) • 'loykrathong' = ธีมลอยกระทง (ใส่คู่กับ THEME_LOYKRATHONG ใน game.js ถ้าต้องการให้ฉากเมืองเป็นลอยกระทงด้วย)
+const LOGIN_THEME = 'default';
+// ธีมคริสต์มาส: true = เปิด (Login + ต้นคริสต์มาส/แซนตา/กวางในเมือง ชนะ LOGIN_THEME) • false = ปิด
 const THEME_CHRISTMAS = false;
-if (THEME_CHRISTMAS) document.documentElement.classList.add('xmas'); // CSS หน้า Login ผูกกับคลาสนี้
-// ภาพพื้นหลัง Login คริสต์มาสโหลดเฉพาะตอนเปิดธีม (ปิดธีม = ไม่โหลดไฟล์คริสต์มาสเลย)
-if (THEME_CHRISTMAS) document.addEventListener('DOMContentLoaded', () => { const i = document.querySelector('img.xbg[data-src]'); if (i) i.src = i.dataset.src; });
+// คลาสบน <html>: xmas = คริสต์มาส • lkl = ใช้ CSS/ภาพ Login แบบเทศกาล (ลอยกระทงเป็นฐานของคริสต์มาสด้วย) ไม่มีคลาส = ไม่โหลดไฟล์ลอยกระทง/คริสต์มาสเลย
+const html = document.documentElement;
+if (THEME_CHRISTMAS) html.classList.add('xmas');
+if (THEME_CHRISTMAS || LOGIN_THEME === 'loykrathong') html.classList.add('lkl');
+// ภาพของโหมดเทศกาลเก็บใน data-src โหลดเฉพาะตอนเปิดโหมดนั้น
+document.addEventListener('DOMContentLoaded', () => {
+  if (html.classList.contains('lkl')) for (const i of document.querySelectorAll('#login img[data-src]:not(.xbg)')) i.src = i.dataset.src;
+  if (THEME_CHRISTMAS) { const i = document.querySelector('#login img.xbg[data-src]'); if (i) i.src = i.dataset.src; }
+});
