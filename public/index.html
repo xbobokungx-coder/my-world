@@ -47,11 +47,13 @@
   html:not(.lkl) #login h1 .logo { display:none; }
   html.lkl #login h1 span.lg.df { display:none; }
   #login .panel { position:relative; width:min(92vw,360px); padding:20px 22px 22px; text-align:center; }
-  html:not(.lkl) #login .panel { background:#fff8e7; border:5px solid #7a4e24; border-radius:10px; box-shadow:inset 0 0 0 3px #e3c58a,0 6px 0 rgba(0,0,0,.28),0 16px 30px rgba(20,45,10,.4); }
+  html:not(.lkl) #login .panel { background:linear-gradient(#fffaf0,#fff3d6); border:5px solid #6b4220; border-radius:10px; box-shadow:inset 0 0 0 3px #e3c58a,inset 0 0 0 5px rgba(107,66,32,.35),0 6px 0 rgba(60,35,15,.4),0 18px 34px rgba(20,35,60,.45); }
+  html:not(.lkl) #login #go { background:linear-gradient(#f0b24a,#d98f26); border:3px solid #6b4220; color:#fff; text-shadow:0 2px 0 rgba(90,50,10,.55); box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 rgba(60,35,15,.45); }
+  html:not(.lkl) #login #go:active { transform:translateY(2px); box-shadow:inset 0 2px 0 rgba(255,255,255,.3); }
   html:not(.lkl) #login h1 { color:#3f7d2a; font-size:38px; text-shadow:0 2px 0 #fff,0 4px 0 rgba(122,78,36,.28); }
   html:not(.lkl) #login p { color:#6a4a2a; opacity:1; }
   html:not(.lkl) #login input[type=text], html:not(.lkl) #login input[type=password] { border-color:#c9a86a; border-radius:6px; background:#fffdf5; color:#4a3322; }
-  html:not(.lkl) #login input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px rgba(232,163,61,.4); }
+  html:not(.lkl) #login input:focus { outline:none; border-color:#4f9a34; box-shadow:0 0 0 3px rgba(79,154,52,.35); }
   @keyframes lgBobD { 50% { transform:translateY(-6px) rotate(-3deg); } }
   @keyframes lgPulse { 50% { box-shadow:0 0 0 6px rgba(232,163,61,.35); } }
   @media (prefers-reduced-motion:reduce) { #login h1 .lg, #login #go { animation:none; } }
