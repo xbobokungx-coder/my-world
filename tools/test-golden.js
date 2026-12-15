@@ -83,10 +83,10 @@ adv(600); w.handle(a, { t: 'sell', item: 'crop_carrot', n: 'all' });
 adv(600); w.handle(a, { t: 'buy', item: 'bait', n: 5 });
 for (const k of Object.keys(a.rec.inv)) if (k.startsWith('fish_')) { adv(600); w.handle(a, { t: 'sell', item: k, n: 'all' }); }
 
-// ซื้อหวย (alice ที่ตู้ Lucky Lotto) แล้วเดินเวลาผ่านไปอีกหน่อย
+// ซื้อหวยกับป้าแดงแม่ค้าลอตเตอรี่ (คุยก่อน แล้วซื้อ) แล้วเดินเวลาผ่านไปอีกหน่อย
 a.rec.skills = { farm: 200, fish: 200, animal: 200, wood: 200, cook: 200, mine: 0 }; a.rec.starter = { done: {}, final: true }; // ผ่านเงื่อนไขซื้อหวย
-at(a, S.LUCKY.x, S.LUCKY.y, 0);
-adv(600); w.handle(a, { t: 'lotto', a: 'buy', nums: ['123', '456', null] });
+const vendor = w.vendorOf(); at(a, Math.floor(vendor.x / S.TS), Math.floor(vendor.y / S.TS), 0);
+adv(600); w.handle(a, { t: 'lottoNpc', a: 'talk' }); w.handle(a, { t: 'lottoNpc', a: 'buy', nums: ['123', '456', null] }); w.handle(a, { t: 'lottoNpc', a: 'close' });
 
 // bob: เข้าบ้านตัวเอง วางของ แล้วหมุน/ย้าย
 Object.assign(b.rec.inv, { furn_chair: 2, furn_table: 1 });

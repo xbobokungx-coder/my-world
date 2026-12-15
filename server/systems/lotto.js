@@ -75,12 +75,26 @@ module.exports = {
     return true;
   },
   lottoPendSum(rec) { let s = 0; for (const e of (rec && Array.isArray(rec.lottoPend) ? rec.lottoPend : [])) if (Array.isArray(e) && Number.isFinite(e[2]) && e[2] > 0) s += Math.floor(e[2]); return s; },
-  lottoClaim(p, quiet) { // รับรางวัลรอรับ: ต้องยืนใกล้ตู้ • ลบรายการก่อนค่อยเพิ่มเหรียญ (รับซ้ำได้ 0)
-    const rec = p.rec, sum = this.lottoPendSum(rec); if (!sum) { if (rec.lottoPend) { delete rec.lottoPend; this.dirty = true; } return 0; }
+  lottoPendSummary(rec) { // สรุปรางวัลค้างตามชนิด (ใช้แสดงยอด/ชนิดรางวัล) ยอดรวมตรงกับ lottoPendSum เสมอ • k=0 = รวมยอดเก่าที่ถูกบีบอัดเมื่อเกิน pendMax
+    const by = new Map(); let total = 0, hasCompressed = false;
+    for (const e of (rec && Array.isArray(rec.lottoPend) ? rec.lottoPend : [])) {
+      if (!Array.isArray(e) || !Number.isFinite(e[2]) || e[2] <= 0) continue;
+      const amt = Math.floor(e[2]), k = Number.isFinite(e[1]) ? Math.max(0, e[1] | 0) : 0;
+      by.set(k, (by.get(k) || 0) + amt); total += amt; if (k === 0) hasCompressed = true;
+    }
+    const items = [...by.entries()].sort((x, y) => x[0] - y[0]).map(([k, amount]) => { const P = k ? S.LOTTO.prize[k - 1] : null; return { k, name: P ? P.name : 'รวมรางวัลเก่า', emoji: P ? P.e : '🎁', amount }; });
+    return { total, items, hasCompressed };
+  },
+  lottoClaim(p, quiet) { // รับรางวัลรอรับ: ต้องยืนใกล้ตู้ • ลบรายการก่อนค่อยเพิ่มเหรียญ (รับซ้ำได้ 0) • ยอดรวมและชนิดรางวัลมาจากรายการจริง
+    const rec = p.rec, sum = this.lottoPendSum(rec);
+    if (!sum) { if (rec.lottoPend) { delete rec.lottoPend; this.dirty = true; } if (!quiet) this.toast(p, '🎟️ ยังไม่มีรางวัล Lucky Lotto ให้รับ'); return 0; }
     if (!this.nearLucky(p)) { if (!quiet) this.toast(p, '🎟️ ต้องยืนใกล้ตู้ Lucky Lotto ที่ลานกองไฟถึงจะรับรางวัลได้'); return 0; }
-    delete rec.lottoPend; this.add(p, 'coin', sum, 'lotto'); this.dirty = true;
-    this.toast(p, `🎟️ รับรางวัล Lucky Lotto รวม 🪙 ${sum} เรียบร้อย!`); this.sfxTo(p, 'coin'); send(p, { t: 'inv', inv: S.invPub(rec) });
-    return sum;
+    const got = this.lottoPendSummary(rec);
+    delete rec.lottoPend; this.add(p, 'coin', got.total, 'lotto'); this.dirty = true;
+    const detail = got.items.map(i => `${i.emoji} ${i.name} ${i.amount}`).join(' + ');
+    this.toast(p, `🎟️ รับ 🪙 ${got.total} เรียบร้อย จากรางวัล: ${detail}${got.hasCompressed ? ' (รวมรางวัลเก่าบางรายการ)' : ''}`); this.sfxTo(p, 'coin');
+    send(p, { t: 'inv', inv: S.invPub(rec) }); send(p, { t: 'lotto', l: this.lottoPub(p), got });
+    return got.total;
   },
   lottoPrizeName(k) { if (!k) return 'รางวัลรวม'; const P = S.LOTTO.prize[k - 1]; return P ? (k <= 3 ? `รางวัลที่ ${k}` : P.e + ' ' + P.name) : `รางวัลที่ ${k}`; }, // ชื่อรางวัลในข้อความ (1–3 เรียกเลขที่ 4+ เรียกชื่อ)
   nearLucky(p) { if (p.scene) return false; return Math.hypot(p.x - (S.LUCKY.x + 0.5) * TS, p.y - (S.LUCKY.y + 0.5) * TS) < 4.5 * TS; },
@@ -104,15 +118,14 @@ module.exports = {
     this.toast(p, `🙏 ต้นตะเคียนให้เลข ${nums.join(' ')} จะซื้อก็ได้ ไม่ซื้อก็ไม่เป็นไรนะ`); this.sfxTo(p, 'collect');
     send(p, this.luckPub(p));
   },
-  lottoBuy(p, m) {
+  lottoBuy(p, m, viaVendor) { // viaVendor = เรียกจาก lottoNpcMsg หลังตรวจระยะ/session คุยกับป้าแล้ว • ซื้อปกติที่ตู้ไม่ได้
     const L = this.lotto, now = Date.now(), mine = L.tickets[p.key] || [], lk = m.luck === 1 || m.luck === true;
     if (lk) { // ซื้อจากเลขต้นตะเคียน: ข้ามเงื่อนไขอยู่ใกล้ตู้ แต่ต้องอยู่ในป่าใกล้ต้น + เลขต้องอยู่ในชุดที่ขอ ยังไม่เคยซื้อ ไม่ซ้ำกัน
       if (!this.luckNear(p, S.JUNGLE.luckyBuyR)) return this.toast(p, '🙏 เดินเข้าไปใกล้ต้นตะเคียนอีกนิดนะ');
       const k = p.luck, w = Array.isArray(m.nums) ? m.nums : [];
       if (!k || k.round !== L.round) return this.toast(p, '🙏 ขอเลขจากต้นตะเคียนก่อนนะ');
       if (!w.length || w.length > k.nums.length || new Set(w).size !== w.length || !w.every(x => typeof x === 'string' && k.nums.includes(x) && !k.bought.includes(x))) return this.toast(p, '🙏 ซื้อได้เฉพาะเลขที่ต้นตะเคียนให้ และซื้อชุดละครั้งเดียวนะ');
-    } else
-    if (!this.nearLucky(p)) return this.toast(p, '🎟️ ต้องยืนใกล้ตู้ Lucky Lotto ที่ลานกองไฟ');
+    } else if (!viaVendor) return this.toast(p, '🚲 ซื้อลอตเตอรี่กับป้าแดงแม่ค้าปั่นจักรยานเท่านั้น (ตู้ Lotto ไว้ดูกติกา ผล และรับรางวัล)');
     if (now >= this.lottoDrawAt(L.round) - S.LOTTO.closeMs) return this.toast(p, '🎟️ ปิดรับตั๋วงวดนี้แล้ว เปิดขายอีกครั้งหลังออกรางวัล');
     if (!this.lottoOk(p)) return this.toast(p, `🎟️ ซื้อหวยได้เมื่อผ่านคู่มือเริ่มต้นและระดับการเล่นถึง ${S.LOTTO.minLv}`);
     const want = Array.isArray(m.nums) ? m.nums.slice(0, S.LOTTO.maxTickets) : [], ipLeft = this.lottoIpLeft(p), n = Math.min(want.length, S.LOTTO.maxTickets - mine.length, ipLeft);

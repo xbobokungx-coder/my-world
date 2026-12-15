@@ -22,23 +22,25 @@ const { World } = require('../server.js'), S = require('../public/shared.js');
 // ---- หวย ----
 const w = new World('main');
 assert.strictEqual(w.lotto.pot, S.LOTTO.seed, 'กองตั้งต้น 30,000');
+// ซื้อเลขปกติทำได้เฉพาะผ่านป้าแดง: ไปยืนใกล้ป้า คุยก่อน แล้วซื้อ (สเปก lotto-cyclist)
+const buyNpc = (p, m) => { const v = w.vendorOf(), ox = p.x, oy = p.y; p.x = v.x; p.y = v.y; p.scene = ''; w.lottoNpcMsg(p, { a: 'talk' }); w.lottoNpcMsg(p, Object.assign({ a: 'buy' }, m)); w.vendorRelease(v); p.x = ox; p.y = oy; }; // คืนตำแหน่งเดิมให้ขั้นตอนรับที่ตู้ในเทสต์ใช้ต่อได้
 const mk = (name, coin = 10000) => { const p = { name, key: name.toLowerCase(), id: name, x: 0, y: 0, ws: { readyState: 0, send() {} }, rec: { name, inv: { coin }, skills: { farm: 400, fish: 400, animal: 400, wood: 400, cook: 400 }, starter: { done: {}, final: true } } }; w.players.set(name, p); w.saved[p.key] = p.rec; return p; };
 const a = mk('A'), b = mk('B'), c = mk('C'), newbie = mk('N'); newbie.rec.skills = {}; newbie.rec.starter = { done: {}, final: false };
 const seal = (n1, n2, n3) => { const nums = [n1, n2, n3], salt = 'x'; w.lotto.sealed = { nums, salt, hash: w.lottoHash(nums, salt) }; };
 const draw = () => { w.lottoDraw(); for (const p of [a, b, c]) if (w.players.has(p.name)) w.lottoClaim(p, true); }; // ผู้เล่นออนไลน์ที่ยืนที่ตู้รับรางวัลรอรับทันที (ทดสอบยอดเหรียญเดิมได้)
 {
   const L = w.lotto, pot0 = L.pot;
-  w.lottoBuy(newbie, { nums: ['123'] }); assert.strictEqual(L.tickets.n, undefined, 'คนใหม่ซื้อไม่ได้');
-  a.x = (S.LUCKY.x + 0.5) * S.TS; a.y = (S.LUCKY.y + 0.5) * S.TS; b.x = a.x; b.y = a.y; c.x = a.x; c.y = a.y; newbie.x = a.x; newbie.y = a.y; w.lottoBuy(a, { nums: ['123', null, 'zz', '12', '4567', '007', '999', '000', '111', '222', '333', '444'] });
+  buyNpc(newbie, { nums: ['123'] }); assert.strictEqual(L.tickets.n, undefined, 'คนใหม่ซื้อไม่ได้');
+  a.x = (S.LUCKY.x + 0.5) * S.TS; a.y = (S.LUCKY.y + 0.5) * S.TS; b.x = a.x; b.y = a.y; c.x = a.x; c.y = a.y; newbie.x = a.x; newbie.y = a.y; buyNpc(a, { nums: ['123', null, 'zz', '12', '4567', '007', '999', '000', '111', '222', '333', '444'] });
   assert.strictEqual(L.tickets.a.length, S.LOTTO.maxTickets, 'ซื้อได้สูงสุด 10 ใบ');
   assert.ok(L.tickets.a.every(x => /^\d{3}$/.test(x)), 'เลขเสียรูปแบบ = สุ่มให้เป็น 3 หลัก');
   assert.strictEqual(a.rec.inv.coin, 10000 - 10 * S.LOTTO.price); assert.strictEqual(S.LOTTO.price, 100); assert.strictEqual(L.pot, pot0 + 1000, 'ค่าตั๋วเข้ากองกลาง');
-  w.lottoBuy(a, { nums: ['111'] }); assert.strictEqual(L.tickets.a.length, 10, 'ใบที่ 11 ซื้อไม่ได้');
+  buyNpc(a, { nums: ['111'] }); assert.strictEqual(L.tickets.a.length, 10, 'ใบที่ 11 ซื้อไม่ได้');
   assert.deepStrictEqual(w.lottoPub(a).buyers, [['A', 10]], 'แสดงว่าใครซื้อกี่ใบ'); assert.ok(!JSON.stringify(w.lottoPub(b)).includes(L.tickets.a[0] + '"'), 'ไม่เผยเลขตั๋วของคนอื่น');
-  const far = mk('Far'); far.x = 0; far.y = 0; w.lottoBuy(far, { nums: ['111'] }); assert.strictEqual(L.tickets.far, undefined, 'ต้องยืนใกล้ตู้ Lucky Lotto ถึงซื้อได้');
-  const broke = mk('Poor', 20); w.lottoBuy(broke, { nums: ['111'] }); assert.strictEqual(L.tickets.poor, undefined, 'เหรียญไม่พอซื้อไม่ได้');
+  const far = mk('Far'); far.x = 0; far.y = 0; w.lottoBuy(far, { nums: ['111'] }); assert.strictEqual(L.tickets.far, undefined, 'ซื้อทางปกติ (ไม่ผ่านป้า) ไม่ได้');
+  const broke = mk('Poor', 20); buyNpc(broke, { nums: ['111'] }); assert.strictEqual(L.tickets.poor, undefined, 'เหรียญไม่พอซื้อไม่ได้');
   // ปิดรับก่อนออกผล
-  const real = Date.now; Date.now = () => w.lottoDrawAt(L.round) - 1000; w.lottoBuy(b, { nums: ['222'] }); Date.now = real;
+  const real = Date.now; Date.now = () => w.lottoDrawAt(L.round) - 1000; buyNpc(b, { nums: ['222'] }); Date.now = real;
   assert.strictEqual(L.tickets.b, undefined, 'ปิดรับตั๋ว 1 นาทีก่อนออกผล');
   assert.ok(L.sealed.hash && L.sealed.hash.length === 64 && w.lottoPub(a).hash === L.sealed.hash && !JSON.stringify(w.lottoPub(a)).includes(L.sealed.salt), 'ผู้เล่นเห็นแต่ hash ไม่เห็นเลข/เกลือ');
   console.log('  ซื้อตั๋ว: จำกัด 10 ใบ ใบละ 100 เลขสุ่ม/เลือก ค่าตั๋วเข้ากอง ปิดรับก่อนออกผล');
@@ -136,17 +138,17 @@ const draw = () => { w.lottoDraw(); for (const p of [a, b, c]) if (w.players.has
   X1.ip = '10.0.0.1'; X2.ip = '10.0.0.1'; Y1.ip = '10.0.0.2'; Z1.ip = '';
   assert.strictEqual(S.LOTTO.ipMax, 10, 'ค่าตั้งต้นโควตา IP = 10');
   const c0 = X2.rec.inv.coin;
-  w.lottoBuy(X1, { nums: new Array(6).fill('123') }); assert.strictEqual(L.tickets.x1.length, 6);
-  w.lottoBuy(X2, { nums: new Array(10).fill('456') }); assert.strictEqual(L.tickets.x2.length, 4, 'IP เดียวกัน 2 บัญชีรวมไม่เกิน 10');
+  buyNpc(X1, { nums: new Array(6).fill('123') }); assert.strictEqual(L.tickets.x1.length, 6);
+  buyNpc(X2, { nums: new Array(10).fill('456') }); assert.strictEqual(L.tickets.x2.length, 4, 'IP เดียวกัน 2 บัญชีรวมไม่เกิน 10');
   assert.strictEqual(c0 - X2.rec.inv.coin, 4 * S.LOTTO.price, 'หักเงินเฉพาะใบที่ซื้อได้จริง');
   assert.strictEqual(w.lottoPub(X2).left, 0, 'ฝั่งเว็บเห็น left = 0'); assert.strictEqual(w.lottoPub(X1).left, 0, 'บัญชีแรกก็เต็มเพราะโควตาเครือข่าย');
-  const c1 = X1.rec.inv.coin, pot = L.pot; w.lottoBuy(X1, { nums: ['111'] }); assert.strictEqual(L.tickets.x1.length, 6, 'โควตาเต็มซื้อเพิ่มไม่ได้'); assert.strictEqual(X1.rec.inv.coin, c1, 'ไม่หักเงินตอนปฏิเสธ'); assert.strictEqual(L.pot, pot);
-  w.lottoBuy(Y1, { nums: new Array(10).fill('789') }); assert.strictEqual(L.tickets.y1.length, 10, 'IP ต่างกันซื้อครบ 10 ได้');
-  w.lottoBuy(Z1, { nums: new Array(10).fill('321') }); assert.strictEqual(L.tickets.z1.length, 10, 'IP ว่างไม่พัง ไม่นับตามเครือข่าย'); assert.ok(!(L.ipTickets || {})['']);
+  const c1 = X1.rec.inv.coin, pot = L.pot; buyNpc(X1, { nums: ['111'] }); assert.strictEqual(L.tickets.x1.length, 6, 'โควตาเต็มซื้อเพิ่มไม่ได้'); assert.strictEqual(X1.rec.inv.coin, c1, 'ไม่หักเงินตอนปฏิเสธ'); assert.strictEqual(L.pot, pot);
+  buyNpc(Y1, { nums: new Array(10).fill('789') }); assert.strictEqual(L.tickets.y1.length, 10, 'IP ต่างกันซื้อครบ 10 ได้');
+  buyNpc(Z1, { nums: new Array(10).fill('321') }); assert.strictEqual(L.tickets.z1.length, 10, 'IP ว่างไม่พัง ไม่นับตามเครือข่าย'); assert.ok(!(L.ipTickets || {})['']);
   delete Z1.ip; assert.strictEqual(w.lottoPub(Z1).left, undefined, 'ไม่รู้ IP: ไม่มี left ใช้ max - mine');
   const keep = JSON.parse(JSON.stringify(L)); w.loadLotto(keep); assert.strictEqual(w.lotto.ipTickets['10.0.0.1'], 10, 'ตัวนับ IP คงอยู่หลังโหลดเซฟ'); w.loadLotto({ ...keep, ipTickets: { a: -5, b: 'x', c: 99 } }); assert.deepStrictEqual(w.lotto.ipTickets, { c: 10 }, 'ตัวนับเสียรูปแบบถูกทิ้ง/ถูกจำกัด'); w.loadLotto(keep);
   seal('000', '000', '000'); draw(); assert.ok(!w.lotto.ipTickets || !Object.keys(w.lotto.ipTickets).length, 'ล้างตัวนับ IP หลังออกรางวัล');
-  w.lottoBuy(X1, { nums: new Array(10).fill('111') }); assert.strictEqual(w.lotto.tickets.x1.length, 10, 'งวดใหม่ซื้อได้เต็มอีกครั้ง');
+  buyNpc(X1, { nums: new Array(10).fill('111') }); assert.strictEqual(w.lotto.tickets.x1.length, 10, 'งวดใหม่ซื้อได้เต็มอีกครั้ง');
   console.log('  โควตาต่อ IP: รวมทุกบัญชี ≤ ' + S.LOTTO.ipMax, 'IP ต่างกัน/ว่างไม่กระทบ ล้างหลังออกผล');
 }
 { // ภาษีขายร้าน/แผง/ค่าบริการ เข้ากองกลางจริง

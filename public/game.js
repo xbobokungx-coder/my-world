@@ -162,7 +162,7 @@ function handle(m) {
       players.clear();
       m.players.forEach(p => players.set(p.id, mkPlayer(p)));
       roster.clear(); (m.roster || []).forEach(q => roster.set(q.id, mkPlayer(q)));
-      npcs.clear(); (m.npcs || []).forEach(n => npcs.set(n.id, mkPlayer(n)));
+      npcs.clear(); (m.npcs || []).forEach(n => { const q = mkPlayer(n); if (n.vd) q.vd = 1; npcs.set(n.id, q); });
       pets.clear(); (m.pets || []).forEach(q => pets.set(q.id, { id: q.id, kind: q.kind, v: q.v, x: q.x, y: q.y, tx: q.x, ty: q.y, dir: q.dir, dx: q.dir === 2 ? -1 : 1, anim: Math.random() * 6, moving: false }));
       if (m.first) { slot = 0; selTool = 'hoe'; ls.set('mw_tool', 'hoe'); } // เข้าเกมครั้งแรก: ถือจอบพร้อมขุด (คู่มือข้อแรก)
       me = players.get(myId); updateLampBtn(); updatePetBtn(); syncDeaf();
@@ -191,7 +191,8 @@ function handle(m) {
     case 'ore': { if (cave) { const k = m.x + ',' + m.y; if (m.k) { oreK.set(k, m.k); oreS.set(k, m.s | 0); MAP[m.y][m.x] = T.ORE; oreBurst.delete(k); } else { oreBurst.set(k, { t: performance.now(), k: oreK.get(k), s: oreS.get(k) | 0 }); oreK.delete(k); oreS.delete(k); oreHit.delete(k); MAP[m.y][m.x] = T.CAVE; } } break; } // ก้อนแร่ในถ้ำเกิด/แตก
     case 'tree': { const tm = tmap(); if (tm[m.y]) { if (m.on) { if (tm[m.y][m.x] === T.GRASS) tm[m.y][m.x] = T.TREE; if (m.k) treeKinds.set(m.x + ',' + m.y, m.k); } else if (isChoppable(tm, m.x, m.y)) { const tk = m.x + ',' + m.y; if (inTown()) felled.set(tk, { t: performance.now(), k: treeKinds.get(tk), side: me && me.x > (m.x + 0.5) * TS ? -1 : 1 }); tm[m.y][m.x] = T.GRASS; treeKinds.delete(tk); treeHit.delete(tk); } } break; }
     case 'luck': luckSt = m; openLuck(); break;
-    case 'lotto': lottoSt = m.l; updateNoticeDot(); if (townShown()) renderTown(); break;
+    case 'lottoNpc': vendorSt = m.st; if (m.st && m.st.l) lottoSt = m.st.l; if (m.st && (m.st.talking || !$('luckBox').classList.contains('hidden'))) openVendor(); if (!m.st || !m.st.talking) closeVendor(true); break;
+    case 'lotto': if (m.got) lottoReceipt = m.got; lottoSt = m.l; updateNoticeDot(); if (townShown()) renderTown(); break;
     case 'cookcd': cookReadyAt = Date.now() + (+m.ms || 0); if (!$('shop').classList.contains('hidden') && shopKind === 'food' && farmTab === 'cook') renderShop(); break;
     case 'mkcd': makeReadyAt[m.st] = Date.now() + (+m.ms || 0); { const stMap = { forge: ['mine', 'forge'], bale: ['farm', 'bale'] }; const sm = stMap[m.st]; if (sm && !$('shop').classList.contains('hidden') && shopKind === sm[0] && farmTab === sm[1]) renderShop(); } break; // WP-30: คูลดาวน์สถานีหลอม/อัดฟาง
     case 'mapcell': applyMapCells(m.cells); break;
@@ -537,7 +538,7 @@ if (typeof MapEdit !== 'undefined') MapEdit.bind();
 
 // ---------- เมือง: ข่าว + ตู้เซฟกองกลาง ----------
 const townShown = () => !$('town').classList.contains('hidden');
-function openTown(tab) { closeOthers('town'); townTab = tab || townTab; if (townTab === 'lotto') send({ t: 'lotto', a: 'get' }); if (townTab === 'log') send({ t: 'quest', a: 'fame' }); if (townTab === 'rank') send({ t: 'rank' }); if (townTab === 'stall') send({ t: 'stall', a: 'list' }); $('town').classList.remove('hidden'); renderTown(); }
+function openTown(tab) { lottoReceipt = null; closeOthers('town'); townTab = tab || townTab; if (townTab === 'lotto') send({ t: 'lotto', a: 'get' }); if (townTab === 'log') send({ t: 'quest', a: 'fame' }); if (townTab === 'rank') send({ t: 'rank' }); if (townTab === 'stall') send({ t: 'stall', a: 'list' }); $('town').classList.remove('hidden'); renderTown(); }
 const nearFlea = () => !!me && Math.hypot(me.x - (FLEA.x + 0.5) * TS, me.y - (FLEA.y + 0.5) * TS) < 4.5 * TS; // ตรงกับ nearFlea ฝั่งเซิร์ฟเวอร์ (ใช้แค่เตือน)
 function closeTown() { $('town').classList.add('hidden'); townNoticeFreshId = ''; townNoticeOpen = ''; } // ปิดแล้วเปิดใหม่ = ประกาศเก่าพับกลับ ป้าย 'ใหม่' หาย
 function updateHappyChip() {
@@ -1058,7 +1059,7 @@ function renderFameTab(el) {
   }
   el.innerHTML = h;
 }
-let lottoTab = 'buy'; // แท็บหวย: rules กติกา • buy ซื้อตั๋ว • result ผลรางวัล
+let lottoReceipt = null, vendorSt = null, lottoTab = 'rules'; // แท็บหวย: rules กติกา • buy ซื้อตั๋ว • result ผลรางวัล
 const LOTTO_INFO = [ // คำอธิบาย/โอกาสของแต่ละรางวัล (ตามลำดับ Shared.LOTTO.prize) — โอกาสเป็นค่าโดยประมาณต่อ 1 ใบ
   ['เลขตรงรางวัล 1 ครบ 3 หลัก', '1 ใน 1,000'], ['2 หลักท้ายตรงเลขชุดที่ 2', '1 ใน 100'], ['2 หลักท้ายตรงเลขชุดที่ 3', '1 ใน 100'],
   ['เลข 3 ตัวเดียวกับรางวัล 1 แต่สลับที่ (ไม่ตรงเป๊ะ)', '1 ใน ~240'], ['2 หลักแรกตรงรางวัล 1', '1 ใน 100'],
@@ -1066,8 +1067,39 @@ const LOTTO_INFO = [ // คำอธิบาย/โอกาสของแต�
 const fmtN = n => Number(n || 0).toLocaleString('en-US');
 function lottoPrizeAmt(P, pot) { return Math.max(P.min || 0, Math.min(Math.floor(pot * P.pct), P.cap)); } // เงินรางวัลตอนนี้ตามกองจริง
 let luckSt = null;
-function closeLuck() { $('luckBox').classList.add('hidden'); }
-function openLuck() { // หน้าต่างเลขเด็ดจากต้นตะเคียน: แสดงสิ่งที่เซิร์ฟเวอร์ส่งมา ซื้อ = ส่งคำขอ เซิร์ฟเวอร์ตัดเงินเอง
+
+const vendorNpc = () => { for (const n of npcs.values()) if (n.vd) return n; return null; };
+let vendorImg = null;
+function vendorSheet() { if (!vendorImg) { const festival = (typeof THEME_CHRISTMAS !== 'undefined' && THEME_CHRISTMAS) || (typeof THEME_LOYKRATHONG !== 'undefined' && THEME_LOYKRATHONG); vendorImg = new Image(); if (!festival) vendorImg.src = 'pack/npc/lotto-seller-864x384.png'; } return vendorImg.complete && vendorImg.naturalWidth >= 864 ? vendorImg : null; } // จุดเสียบชีตจริงของ My_Art: เปลี่ยนไฟล์นี้ (แถว 1 ลง 9 • 2 ขวา 5 • 3 ขึ้น 9 เฟรม ช่อง 96 ซ้ายสะท้อนจากขวา)
+function drawVendor(n, now) { // วาดป้าแดงจากชีต • true = วาดแล้ว • false = ชีตยังไม่พร้อม ให้ใช้ตัวคนเดิมแทน
+  const im = vendorSheet(); if (!im) return false;
+  const d = n.dir | 0, row = d === 0 ? 1 : d === 1 ? 3 : 2, cnt = row === 2 ? 5 : 9, still = n.tk || !n.moving, fr = still ? 0 : Math.floor(now / 110) % cnt, k = 0.75, W = Math.round(96 * k), fx = Math.round(n.x), fy = Math.round(n.y + 10 - 84 * k);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(fx, 0); if (d === 2) ctx.scale(-1, 1);
+  ctx.drawImage(im, fr * 96, row * 96, 96, 96, -W / 2, fy, W, W); ctx.restore();
+  ctx.font = `bold 9px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const nw = Math.ceil(ctx.measureText(n.name).width) + 6, ny = fy + 14;
+  ctx.fillStyle = 'rgba(42,27,20,.75)'; ctx.fillRect(Math.round(n.x - nw / 2), ny - 10, nw, 11); ctx.fillStyle = '#fff3d6'; ctx.fillText(n.name, n.x, ny - 1);
+  return true;
+}
+function closeVendor(quiet) { if (!$('luckBox').classList.contains('hidden') && vendorSt && !quiet) send({ t: 'lottoNpc', a: 'close' }); if (quiet || !vendorSt) { if ($('luckPanel').dataset.mode === 'vendor') $('luckBox').classList.add('hidden'); } }
+function openVendor() { // หน้าต่างคุยกับป้าแดง: แค่เปิด/คุยไม่หักเงิน • ต้องกดซื้อ/สุ่มเอง
+  const st = vendorSt, L = lottoSt, pn = $('luckPanel'); if (!st || !st.talking || !L) return;
+  pn.dataset.mode = 'vendor'; pn.textContent = '';
+  const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+  const LT = Shared.LOTTO, left = Math.max(0, L.drawAt - (Date.now() + timeOffset)), hh = Math.floor(left / 3600e3), mm = Math.floor(left % 3600e3 / 60e3), room = L.left ?? (L.max - L.mine.length), can = L.open && L.ok && st.buyNear && room > 0;
+  pn.appendChild(el('div', 'luckTitle', `🚲 ${st.name}`)); pn.appendChild(el('div', 'luckNote', st.greet));
+  pn.appendChild(el('div', 'luckNote', `🏦 กอง 🪙${fmtN(L.pot)} • ออกผลอีก ${hh} ชม. ${mm} นาที • ตั๋วของฉัน ${L.mine.length}/${L.max}`));
+  if (!L.ok) pn.appendChild(el('div', 'luckNote', `ซื้อได้เมื่อผ่านคู่มือเริ่มต้นและระดับถึง ${L.minLv}`)); else if (!L.open) pn.appendChild(el('div', 'luckNote', 'ปิดรับตั๋วแล้ว เปิดขายอีกครั้งหลังออกผล')); else if (!st.buyNear) pn.appendChild(el('div', 'luckNote', 'ขยับเข้าไปใกล้ป้าอีกนิดนะ'));
+  if (L.mine.length) { const r = el('div', 'luckNote'); r.id = 'vmine'; r.textContent = '🎫 ' + L.mine.join('  '); pn.appendChild(r); }
+  const inp = el('input'); inp.id = 'vnum'; inp.maxLength = 3; inp.inputMode = 'numeric'; inp.placeholder = 'เลข 3 หลัก'; inp.style.cssText = 'width:110px;text-align:center;min-height:44px'; pn.appendChild(inp);
+  const b1 = el('button', 'btn small', `ซื้อเลขนี้ 🪙${LT.price}`); b1.id = 'vbuy'; b1.disabled = !can; b1.onclick = () => { const v = inp.value.trim(); if (!/^\d{3}$/.test(v)) return toast('ใส่เลข 3 หลักก่อนนะ (000–999)'); send({ t: 'lottoNpc', a: 'buy', nums: [v] }); }; pn.appendChild(b1);
+  const b2 = el('button', 'btn small', `สุ่มให้ 1 ใบ 🪙${LT.price}`); b2.id = 'vrand'; b2.disabled = !can; b2.onclick = () => send({ t: 'lottoNpc', a: 'buy', nums: [null] }); pn.appendChild(b2);
+  const b3 = el('button', 'btn small', `สุ่มให้เต็ม 🪙${room * LT.price}`); b3.id = 'vfull'; b3.disabled = !can || room < 2; b3.onclick = () => send({ t: 'lottoNpc', a: 'buy', nums: Array(room).fill(null) }); pn.appendChild(b3);
+  const b4 = el('button', 'btn small muted', 'ดูผล/กติกาที่ตู้'); b4.onclick = () => { closeVendor(); lottoTab = 'result'; openTown('lotto'); }; pn.appendChild(b4);
+  const c = el('button', 'btn small muted luckClose', 'ปิด (ไว้ค่อยคุย)'); c.id = 'vclose'; c.onclick = () => { send({ t: 'lottoNpc', a: 'close' }); $('luckBox').classList.add('hidden'); }; pn.appendChild(c);
+  $('luckBox').classList.remove('hidden');
+}
+function closeLuck() { if ($('luckPanel').dataset.mode === 'vendor') { send({ t: 'lottoNpc', a: 'close' }); $('luckPanel').dataset.mode = ''; } $('luckBox').classList.add('hidden'); }
+function openLuck() { $('luckPanel').dataset.mode = ''; // หน้าต่างเลขเด็ดจากต้นตะเคียน: แสดงสิ่งที่เซิร์ฟเวอร์ส่งมา ซื้อ = ส่งคำขอ เซิร์ฟเวอร์ตัดเงินเอง
   const m = luckSt, box = $('luckBox'); if (!m) return; if (box.classList.contains('hidden')) closeOthers('luckBox');
   const nums = Array.isArray(m.nums) ? m.nums : [], got = new Set((m.bought || []).map(String)), price = m.price | 0, can = m.open && m.lvOk;
   const pn = $('luckPanel'); pn.textContent = '';
@@ -1093,11 +1125,13 @@ function lottoCard() { // Lucky Lotto 3 แท็บ: กติกา / ซื�
   const left = Math.max(0, L.drawAt - (Date.now() + timeOffset)), hh = Math.floor(left / 3600e3), mm = Math.floor(left % 3600e3 / 60e3);
   const room = L.left ?? (L.max - L.mine.length), total = L.buyers.reduce((n, b) => n + b[1], 0);
   const pendSum = lottoPendSum(), pendBar = pendSum ? `<div class="banner" style="background:#fff3cf;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>🎁 มีรางวัลรอรับ 🪙${fmtN(pendSum)}${L.near ? '' : ' <small>(ไปที่ตู้ Lucky Lotto ที่ลานกองไฟก่อนนะ)</small>'}</span><button class="btn small" id="lclaim" style="min-height:44px;min-width:44px">รับรางวัล</button></div>` : '';
+  const rc = lottoReceipt, rcBar = rc ? `<div class="banner" id="lreceipt" style="background:#e3f6dc"><b>🧾 รับรางวัลแล้ว 🪙${fmtN(rc.total)}</b><br>${rc.items.map(i => `${i.emoji} ${esc(i.name)} 🪙${fmtN(i.amount)}`).join(' + ')}${rc.hasCompressed ? '<br><small>(รวมรางวัลเก่าบางรายการ)</small>' : ''}</div>` : '';
+  const buyNote = '<div class="banner" style="background:#fff3cf">🚲 ซื้อตั๋วกับ <b>ป้าแดง</b> แม่ค้าปั่นจักรยานในเมือง (กด A ใกล้ๆ เพื่อคุย) • ตู้นี้ไว้ดูกติกา ผลรางวัล และรับรางวัล</div>';
   let h = `<div class="ltbar"><div><small>🏦 กองกลาง</small><b>🪙 ${fmtN(L.pot)}</b></div><div><small>⏰ ออกผล ${LT.revealHour}:00</small><b>อีก ${hh} ชม. ${mm} นาที</b></div><div><small>🎫 ตั๋วของฉัน</small><b>${L.mine.length}/${L.max} ใบ</b></div></div>`
-    + pendBar + `<div class="chips ltTabs">${[['rules', '📖 กติกา'], ['buy', '🎫 ซื้อตั๋ว'], ['result', '🏆 ผลรางวัล']].map(([k, n]) => `<button class="chip${lottoTab === k ? ' sel' : ''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
+    + rcBar + pendBar + buyNote + `<div class="chips ltTabs">${[['rules', '📖 กติกา'], ['result', '🏆 ผลรางวัล']].map(([k, n]) => `<button class="chip${lottoTab === k ? ' sel' : ''}" data-lt="${k}">${n}</button>`).join('')}</div>`;
   if (lottoTab === 'rules') {
     h += `<div class="sec">วิธีเล่น</div><ul class="ltlist"><li>ซื้อตั๋วเลข <b>3 หลัก</b> ใบละ <b>🪙${LT.price}</b> ซื้อได้ <b>${L.max} ใบต่องวด</b> เลือกเลขเองหรือกดสุ่ม</li>`
-      + `<li>ออกผลทุกวัน <b>${LT.revealHour}:00 น.</b> ปิดรับตั๋ว 1 นาทีก่อนออกผล • ต้องยืนใกล้ตู้ผ่านคู่มือเริ่มต้นและระดับการเล่น ≥ ${L.minLv}</li>`
+      + `<li>ออกผลทุกวัน <b>${LT.revealHour}:00 น.</b> ปิดรับตั๋ว 1 นาทีก่อนออกผล • ซื้อได้เฉพาะกับป้าแดง (ต้องคุยและอยู่ใกล้) ผ่านคู่มือเริ่มต้นและระดับการเล่น ≥ ${L.minLv} • รับรางวัลที่ตู้นี้เท่านั้น</li>`
       + `<li>เลขที่ออกมี 3 ชุด (รางวัล 1 / 2 / 3) ตั๋ว 1 ใบ <b>ถูกได้หลายรางวัลพร้อมกัน</b></li>`
       + `<li>เงินรางวัลคิดเป็น % ของ <b>กองกลาง</b> (มีเพดาน) ถ้ามีหลายใบถูกรางวัลเดียวกันจะหารเท่ากัน (🍀 จ่ายเต็มทุกใบ) ไม่มีผู้ถูกกองทบไปงวดหน้า</li></ul>`
       + `<div class="sec">รางวัลทั้ง ${PZ.length} ชนิด</div>` + PZ.map((P, k) => {
@@ -1105,14 +1139,6 @@ function lottoCard() { // Lucky Lotto 3 แท็บ: กติกา / ซื�
         return `<div class="ltprize"><span class="e">${P.e}</span><span class="d"><b>${esc(P.name)}</b><small>${LOTTO_INFO[k][0]}<br>โอกาส ${LOTTO_INFO[k][1]} ต่อใบ</small></span><span class="a"><b>${pay}</b><small>${rule}</small></span></div>`;
       }).join('')
       + `<p class="ltnote">เงินที่แสดงคำนวณจากกองกลางตอนนี้ (🪙${fmtN(L.pot)}) • รวมทุกรางวัลจ่ายไม่เกินกองกลางเสมอ<br>🔒 เลขของงวดนี้สุ่มและปิดผนึกไว้ก่อนขายตั๋ว (ลายนิ้วมือ <code>${esc(L.hash.slice(0, 16))}…</code>) ตรวจได้ในแท็บผลรางวัลหลังออกผล<br>เงินเข้ากองจากค่าตั๋ว ค่าซ่อม ค่าเตา/ช่างไม้ ค่าเช่าแปลง ค่าบริการตู้เกม และภาษีขาย</p>`;
-  } else if (lottoTab === 'buy') {
-    h += `<div class="sec">🎫 ตั๋วของฉันงวดนี้ (${L.mine.length}/${L.max})</div><div class="ltmine">${L.mine.length ? L.mine.map(n => `<b class="ltball">${n}</b>`).join('') : '<small style="opacity:.6">ยังไม่มีตั๋ว</small>'}</div>`;
-    if (!L.ok) h += `<div class="banner" style="background:#ffe3d6">ซื้อได้เมื่อผ่านคู่มือเริ่มต้นและระดับการเล่นถึง ${L.minLv}</div>`;
-    else if (!L.open) h += '<div class="banner">ปิดรับตั๋วแล้ว เปิดขายอีกครั้งหลังออกผล</div>';
-    else if (!L.near) h += '<div class="banner" style="background:#ffe3d6">ต้องยืนใกล้ตู้ Lucky Lotto ถึงซื้อตั๋วได้</div>';
-    else if (room > 0) h += `<div class="ltbuy"><div class="center"><input id="lnum" maxlength="3" inputmode="numeric" placeholder="เลข 3 หลัก" style="width:104px;text-align:center"> <button class="btn small" id="lbuy">ซื้อเลขนี้ 🪙${LT.price}</button></div><div class="center" style="margin-top:6px"><button class="btn small" id="lr1">🎲 สุ่ม 1 ใบ</button> <button class="btn small" id="lrall">🎲 สุ่มที่เหลือ (${room} ใบ = 🪙${fmtN(room * LT.price)})</button></div></div>`;
-    else h += '<div class="banner">ซื้อครบ ' + L.max + ' ใบแล้วสำหรับงวดนี้ 🎉 รอลุ้นผล</div>';
-    h += `<div class="sec">👥 ใครซื้อบ้างงวดนี้ (${L.buyers.length} คน • ${total} ใบ)</div>` + (L.buyers.length ? L.buyers.map(([nm, n]) => `<div class="row"><span>${esc(nm)}</span><b>${n} ใบ</b></div>`).join('') : '<p style="opacity:.6;margin:2px 0">ยังไม่มีใครซื้อ</p>');
   } else {
     const hist = L.hist || [], lt = L.last, x = hist[0];
     const sums = w => w.reduce((n, q) => n + q[2], 0);
@@ -2437,6 +2463,7 @@ const inReach = (tx, ty) => { const [px, py] = myTile(); return cheb(tx, ty, px,
 function jgateGo(tx, ty, now) { stopWalk(); lastAct = now; actGap = 800; send({ t: 'act', tool: toolId(), tx, ty }); } // ประตูป่าในเมือง: ส่งช่องประตูให้เซิร์ฟเวอร์ตอบ (เข้าป่า หรือบอกว่าเร็วๆ นี้)
 function contextAct(now) {
   const [fx, fy] = Shared.facing(me.x, me.y, me.dir), [px, py] = myTile(), dk = Shared.SEA.dock;
+  { const vn = vendorNpc(); if (vn && Math.hypot(vn.x - me.x, vn.y - me.y) <= Shared.LOTTO_VENDOR.talkRange * TS) { stopWalk(); lastAct = now; actGap = 500; send({ t: 'lottoNpc', a: 'talk' }); return true; } } // คุยกับป้าแดง (ไม่หักเงิน)
   if (Shared.nearLift(me.x, me.y)) { stopWalk(); lastAct = now; actGap = 300; openLift(); return true; }
   if (hubSignAt(fx, fy)) { stopWalk(); lastAct = now; actGap = 300; openHub(); return true; }
   if (Shared.jgateAt(fx, fy)) { jgateGo(fx, fy, now); return true; } // ปุ่ม Action หันหน้าหาประตูป่า (เซิร์ฟเวอร์ตัดสินว่าเข้าป่าได้ไหม)
@@ -6065,7 +6092,7 @@ function step(now) {
   if (inTown()) for (const q of pets.values()) list.push({ y: q.y + 8, f: () => drawPet(q, now) });
   for (const p of players.values()) if (p.cp) list.push({ y: p.cp.y + 8, f: () => drawCompanion(p.cp, now) });
   for (const p of players.values()) list.push({ y: p.y + 12, f: () => drawPlayer(p, now) });
-  if (inTown()) for (const n of npcs.values()) if (n.x > camX - 40 && n.x < camX + vw + 40 && n.y > camY - 60 && n.y < camY + vh + 60) list.push({ y: n.y + 12, f: () => drawPlayer(n, now) });
+  if (inTown()) for (const n of npcs.values()) if (n.x > camX - 40 && n.x < camX + vw + 40 && n.y > camY - 60 && n.y < camY + vh + 60) list.push({ y: n.y + 12, f: () => (n.vd && drawVendor(n, now)) || drawPlayer(n, now) });
   if (perfOn) { perf.cn[0] = nTree; perf.cn[1] = players.size; perf.cn[2] = animals.size; perf.cn[3] = list.length; }
   list.sort((a, b) => a.y - b.y).forEach(o => safeDraw(o, 'list'));
 

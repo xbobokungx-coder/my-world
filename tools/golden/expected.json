@@ -2384,7 +2384,9 @@
       },
       "x": 896,
       "y": 912,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
      },
      {
       "fs": 0,
@@ -2405,7 +2407,9 @@
       },
       "x": 1344,
       "y": 1040,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
      },
      {
       "fs": 0,
@@ -2426,7 +2430,32 @@
       },
       "x": 1074,
       "y": 669,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
+     },
+     {
+      "fs": 0,
+      "fx": 0,
+      "fy": 0,
+      "held": "",
+      "id": 1000100,
+      "name": "ป้าแดง",
+      "title": "🚲 แม่ค้าลอตเตอรี่",
+      "color": "#e0b04a",
+      "hat": "#e8c66a",
+      "pc": "#8a5a3a",
+      "wear": {
+       "shirt": "dots",
+       "pants": "skirt",
+       "hat": "flower",
+       "acc": "none"
+      },
+      "x": 48,
+      "y": 624,
+      "dir": 0,
+      "vd": 1,
+      "tk": 0
      }
     ],
     "pets": [
@@ -7467,6 +7496,36 @@
     "self": 1
    },
    {
+    "t": "lottoNpc",
+    "st": {
+     "talking": true,
+     "busy": false,
+     "talkNear": true,
+     "buyNear": true,
+     "name": "ป้าแดง",
+     "title": "🚲 แม่ค้าลอตเตอรี่",
+     "greet": "ลอตเตอรี่ใบละร้อย มาลองดวงกันจ้ะ 🍀",
+     "l": {
+      "buyers": [],
+      "hist": [],
+      "near": true,
+      "pot": 30000,
+      "drawAt": 1793973600000,
+      "now": 1793934072900,
+      "hash": "f054b8a12f40aac89428350c2785bab97f3c072eaa4fed3f772febd405e98e2a",
+      "mine": [],
+      "max": 10,
+      "price": 100,
+      "minLv": 5,
+      "ok": true,
+      "open": true,
+      "last": null,
+      "heat": 112,
+      "rate": 0
+     }
+    }
+   },
+   {
     "t": "inv",
     "inv": {
      "coin": 607,
@@ -7493,38 +7552,86 @@
     "t": "sfx",
     "k": "coin",
     "id": 1,
-    "x": 1168,
-    "y": 688,
+    "x": 1296,
+    "y": 624,
     "self": 1
    },
    {
-    "t": "lotto",
-    "l": {
-     "buyers": [
-      [
-       "alice",
-       3
-      ]
-     ],
-     "hist": [],
-     "near": true,
-     "pot": 30300,
-     "drawAt": 1793973600000,
-     "now": 1793934072900,
-     "hash": "f054b8a12f40aac89428350c2785bab97f3c072eaa4fed3f772febd405e98e2a",
-     "mine": [
-      "123",
-      "456",
-      "868"
-     ],
-     "max": 10,
-     "price": 100,
-     "minLv": 5,
-     "ok": true,
-     "open": true,
-     "last": null,
-     "heat": 112,
-     "rate": 0
+    "t": "lottoNpc",
+    "st": {
+     "talking": true,
+     "busy": false,
+     "talkNear": true,
+     "buyNear": true,
+     "name": "ป้าแดง",
+     "title": "🚲 แม่ค้าลอตเตอรี่",
+     "greet": "ลอตเตอรี่ใบละร้อย มาลองดวงกันจ้ะ 🍀",
+     "l": {
+      "buyers": [
+       [
+        "alice",
+        3
+       ]
+      ],
+      "hist": [],
+      "near": true,
+      "pot": 30300,
+      "drawAt": 1793973600000,
+      "now": 1793934072900,
+      "hash": "f054b8a12f40aac89428350c2785bab97f3c072eaa4fed3f772febd405e98e2a",
+      "mine": [
+       "123",
+       "456",
+       "868"
+      ],
+      "max": 10,
+      "price": 100,
+      "minLv": 5,
+      "ok": true,
+      "open": true,
+      "last": null,
+      "heat": 112,
+      "rate": 0
+     }
+    }
+   },
+   {
+    "t": "lottoNpc",
+    "st": {
+     "talking": false,
+     "busy": false,
+     "talkNear": true,
+     "buyNear": false,
+     "name": "ป้าแดง",
+     "title": "🚲 แม่ค้าลอตเตอรี่",
+     "greet": "",
+     "l": {
+      "buyers": [
+       [
+        "alice",
+        3
+       ]
+      ],
+      "hist": [],
+      "near": true,
+      "pot": 30300,
+      "drawAt": 1793973600000,
+      "now": 1793934072900,
+      "hash": "f054b8a12f40aac89428350c2785bab97f3c072eaa4fed3f772febd405e98e2a",
+      "mine": [
+       "123",
+       "456",
+       "868"
+      ],
+      "max": 10,
+      "price": 100,
+      "minLv": 5,
+      "ok": true,
+      "open": true,
+      "last": null,
+      "heat": 112,
+      "rate": 0
+     }
     }
    },
    {
@@ -8203,7 +8310,7 @@
   "bulk": {
    "s": {
     "n": 216,
-    "sha1": "197fe2ed1cc1c72d2543d87a37dd6ac3ce46426d"
+    "sha1": "8ef7ac3ae165bef15706e0c6c1d62d105a55e9fe"
    }
   }
  },
@@ -8800,7 +8907,9 @@
       },
       "x": 896,
       "y": 912,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
      },
      {
       "fs": 0,
@@ -8821,7 +8930,9 @@
       },
       "x": 1344,
       "y": 1040,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
      },
      {
       "fs": 0,
@@ -8842,7 +8953,32 @@
       },
       "x": 1074,
       "y": 669,
-      "dir": 0
+      "dir": 0,
+      "vd": 0,
+      "tk": 0
+     },
+     {
+      "fs": 0,
+      "fx": 0,
+      "fy": 0,
+      "held": "",
+      "id": 1000100,
+      "name": "ป้าแดง",
+      "title": "🚲 แม่ค้าลอตเตอรี่",
+      "color": "#e0b04a",
+      "hat": "#e8c66a",
+      "pc": "#8a5a3a",
+      "wear": {
+       "shirt": "dots",
+       "pants": "skirt",
+       "hat": "flower",
+       "acc": "none"
+      },
+      "x": 48,
+      "y": 624,
+      "dir": 0,
+      "vd": 1,
+      "tk": 0
      }
     ],
     "pets": [
@@ -11999,7 +12135,7 @@
   "bulk": {
    "s": {
     "n": 216,
-    "sha1": "9048fd406896c703f9c8c50ffefab053dd82dd13"
+    "sha1": "5bd431b3b488190ad12ead1eab052c16a8216201"
    },
    "scene": {
     "n": 1,

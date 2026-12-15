@@ -387,6 +387,7 @@ class World {
       case 'buy': this.buy(p, m.item, Math.min(10, Math.max(1, m.n | 0))); break;
       case 'sell': this.sell(p, m.item, m.n); break;
       case 'sea': this.seaGo(p); break;
+      case 'lottoNpc': this.lottoNpcMsg(p, m); break;
       case 'lotto': if (m.a === 'luck') { this.luckAsk(p); break; } if (m.a === 'buy') this.lottoBuy(p, m); else if (m.a === 'claim') this.lottoClaim(p); send(p, { t: 'lotto', l: this.lottoPub(p) }); break;
     }
   }
@@ -480,7 +481,6 @@ class World {
     // 3) ตู้เกม
     if (tt === T.BUILD && S.cinemaAt(tx, ty)) { send(p, { t: 'cin', open: true, st: this.cinemaPub() }); return; } // จอหนังกลางแปลง
     const town = tt === T.SHOP ? S.townAt(tx, ty) : null;
-    if (town === 'lotto' && this.lottoClaim(p, true)) send(p, { t: 'lotto', l: this.lottoPub(p) }); // กด Action ที่ตู้ = รับรางวัลรอรับอัตโนมัติ
     if (town) { send(p, { t: 'town', w: town, fee: town === 'sea' ? this.seaFee(p) : undefined, boat: town === 'sea' ? p.rec.inv.boat > 0 : undefined, win: town === 'sea' && !(p.rec.inv.boat > 0) ? S.oceanWindow(Date.now()) : undefined, min: town === 'sea' ? S.SEA.minFishLv : undefined, ms: town === 'sea' ? S.SEA.ms : undefined }); return; }
     const cab = tt === T.SHOP ? S.cabinetAt(tx, ty) : null;
     if (cab) { this.arcOpen(p, cab); return; }
@@ -749,6 +749,7 @@ class World {
 }
 const { mix } = require('./server/mixin.js');
 mix(World, require('./server/systems/lotto.js')); // ระบบหวย (ย้ายไป server/systems/lotto.js)
+mix(World, require('./server/systems/lottoVendor.js')); // ป้าแดงแม่ค้าลอตเตอรี่ปั่นจักรยาน (สเปก lotto-cyclist)
 mix(World, require('./server/systems/cinema.js')); // ระบบโรงหนัง (ย้ายไป server/systems/cinema.js)
 mix(World, require('./server/systems/npc.js')); // ชาวเมืองและสัตว์ประกอบฉาก (ย้ายไป server/systems/npc.js)
 mix(World, require('./server/systems/telemetry.js')); // สถิติการกระทำ/ความมั่งคั่ง (ย้ายไป server/systems/telemetry.js)

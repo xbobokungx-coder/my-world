@@ -16,8 +16,9 @@ module.exports = {
       n.x = n.tx = spot ? spot[0] : (d.home[0] + 0.5) * TS; n.y = n.ty = spot ? spot[1] : (d.home[1] + 0.5) * TS;
       return n;
     });
+    this.npcs.push(this.vendorNew()); // ป้าแดงแม่ค้าลอตเตอรี่ (แยกการเดิน/คุย ดูไฟล์ lottoVendor.js)
   },
-  npcPub(n) { return { fs: n.fs || 0, fx: n.fx || 0, fy: n.fy || 0, held: n.fs ? '🎣' : '', id: n.id, name: n.name, title: n.title, color: n.color, hat: n.hat, pc: n.pc, wear: n.wear, x: Math.round(n.x), y: Math.round(n.y), dir: n.dir }; },
+  npcPub(n) { return { fs: n.fs || 0, fx: n.fx || 0, fy: n.fy || 0, held: n.fs ? '🎣' : '', id: n.id, name: n.name, title: n.title, color: n.color, hat: n.hat, pc: n.pc, wear: n.wear, x: Math.round(n.x), y: Math.round(n.y), dir: n.dir, vd: n.vendor ? 1 : 0, tk: n.talk ? 1 : 0 }; },
   npcSay(n, now) {
     let i; do { i = Math.floor(Math.random() * n.lines.length); } while (i === n.lastLine && n.lines.length > 1);
     n.lastLine = i;
@@ -81,6 +82,7 @@ module.exports = {
   npcTick(dt, now) {
     if (!this.players.size) return; // ไม่มีคนอยู่ NPC ก็พักเหมือนกัน
     for (const n of this.npcs) {
+      if (n.vendor) { this.vendorStep(n, dt, now); continue; } // ป้าแดงมีระบบของตัวเอง
       if (!n.sayAt) n.sayAt = now + rand(6000, 14000);
       if (now >= n.sayAt) { // พูดห่างๆ: ต่อคน 45-110 วินาที และทั้งเมืองห่างกันอย่างน้อย gap (ไม่ให้พูดพร้อมกัน แต่ก็ไม่เหงา)
         if (now - (this.npcLastSay || 0) < S.NPC.gap) n.sayAt = now + rand(3000, 8000);
