@@ -27,6 +27,20 @@ const step = (sec) => { for (let i = 0; i < sec * 10; i++) w.vendorStep(v, 0.1, 
   console.log('  ป้าแดง: เดินวนเส้นทางเมื่อไม่มีคนคุย');
 }
 
+// ---- เส้นทางทั่วเมือง: ทุกจุดต่อถึงกันได้ ผ่านย่านเหนือ/กลาง/ใต้ ไม่ทับวัตถุสำคัญ และเดินจริงไม่ชนสิ่งกีดขวาง ----
+{
+  const ys = v.route.map(r => r[1]);
+  assert.ok(ys.some(y => y < 8) && ys.some(y => y >= 9 && y <= 24) && ys.some(y => y >= 26), 'เส้นทางต้องผ่านย่านเหนือ กลาง และใต้');
+  assert.ok(!v.route.some(([x, y]) => [S.LUCKY, S.ATM, S.BOARD, S.RANKBOARD, S.FLEA].some(o => o.x === x && o.y === y)), 'ห้ามทับตู้/ป้ายสำคัญ');
+  for (let i = 0; i < v.route.length; i++) { const a = v.route[i], t = { x: (a[0] + 0.5) * TS, y: (a[1] + 0.5) * TS, path: [] }; assert.ok(w.npcPlan(t, v.route[(i + 1) % v.route.length]), 'เส้นทางต่อไม่ถึง ' + a); }
+  const seen = new Set(); let blocked = 0; const sx = v.x, sy = v.y;
+  for (let i = 0; i < 20 * 600; i++) { w.vendorStep(v, 0.1, Date.now()); if (S.blockedAt(w.map, v.x, v.y)) blocked++; seen.add(Math.floor(v.y / TS) < 8 ? 'N' : Math.floor(v.y / TS) <= 24 ? 'M' : 'S'); }
+  assert.strictEqual(blocked, 0, 'ป้าต้องไม่เดินชนสิ่งกีดขวาง');
+  assert.deepStrictEqual([...seen].sort(), ['M', 'N', 'S'], 'เดินจริง 20 นาทีต้องผ่านครบทั้ง 3 ย่าน');
+  v.x = sx; v.y = sy; v.path = []; v.ri = 0;
+  console.log('  เส้นทาง: ผ่านเหนือ/กลาง/ใต้ ต่อถึงกัน ไม่ชน ไม่ทับตู้');
+}
+
 // ---- คุย: ต้องอยู่ในระยะ • ระหว่างคุยต้องหยุด ----
 const a = mk('Ann', 10000), b = mk('Bob', 10000);
 {
