@@ -60,13 +60,19 @@
   html:not(.lkl) #login h1 .logo { display:none; }
   html.lkl #login h1 span.lg.df { display:none; }
   #login .panel { position:relative; width:min(92vw,360px); padding:20px 22px 22px; text-align:center; }
-  html:not(.lkl) #login .panel { background:linear-gradient(#fffaf0,#fff3d6); border:5px solid #6b4220; border-radius:10px; box-shadow:inset 0 0 0 3px #e3c58a,inset 0 0 0 5px rgba(107,66,32,.35),0 6px 0 rgba(60,35,15,.4),0 18px 34px rgba(20,35,60,.45); }
-  html:not(.lkl) #login #go { background:linear-gradient(#f0b24a,#d98f26); border:3px solid #6b4220; color:#fff; text-shadow:0 2px 0 rgba(90,50,10,.55); box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 rgba(60,35,15,.45); }
-  html:not(.lkl) #login #go:active { transform:translateY(2px); box-shadow:inset 0 2px 0 rgba(255,255,255,.3); }
-  html:not(.lkl) #login h1 { color:#3f7d2a; font-size:38px; text-shadow:0 2px 0 #fff,0 4px 0 rgba(122,78,36,.28); }
-  html:not(.lkl) #login p { color:#6a4a2a; opacity:1; }
-  html:not(.lkl) #login input[type=text], html:not(.lkl) #login input[type=password] { border-color:#c9a86a; border-radius:6px; background:#fffdf5; color:#4a3322; }
-  html:not(.lkl) #login input:focus { outline:none; border-color:#4f9a34; box-shadow:0 0 0 3px rgba(79,154,52,.35); }
+  /* กรอบ My_Art login-frame-v2 (โหมดปกติเท่านั้น): panel 9-slice 12px, ช่องกรอก/ปุ่ม 9-slice 8px, โลโก้+คำบรรยายเป็นภาพ (ข้อความเดิมซ่อนไว้ให้ screen reader) */
+  html:not(.lkl) #login .panel { box-sizing:border-box; width:min(92vw,330px); padding:6px 13px 14px; border:12px solid transparent; border-image:url(/pack/login/frame-v2/login-panel-9slice.png) 12 fill/12px stretch; border-radius:0; background:none; box-shadow:none; image-rendering:pixelated; }
+  html:not(.lkl) #login h1 { width:290px; max-width:100%; height:64px; margin:0 auto 2px; font-size:0; line-height:0; white-space:nowrap; overflow:hidden; text-indent:-9999px; text-shadow:none; background:url(/pack/login/frame-v2/login-logo-my-world.png) center/contain no-repeat; }
+  html:not(.lkl) #login h1 .lg { animation:none; }
+  html:not(.lkl) #login p { width:292px; max-width:100%; height:32px; margin:0 auto 6px; font-size:0; line-height:0; white-space:nowrap; overflow:hidden; text-indent:-9999px; background:url(/pack/login/frame-v2/login-subtitle.png) center/contain no-repeat; }
+  html:not(.lkl) #login #loginErr { min-height:18px; margin-bottom:4px; font-size:13px; line-height:18px; }
+  html:not(.lkl) #login input[type=text], html:not(.lkl) #login input[type=password] { box-sizing:border-box; width:100%; height:46px; padding:0 6px; border:8px solid transparent; border-image:url(/pack/login/frame-v2/input-normal.png) 8 fill/8px stretch; border-radius:0; background:none; color:#4a3322; box-shadow:none; image-rendering:pixelated; margin-bottom:0; }
+  html:not(.lkl) #login input:focus { outline:none; border-image-source:url(/pack/login/frame-v2/input-focus.png); box-shadow:none; }
+  html:not(.lkl) #login input::placeholder { color:#8a6a44; opacity:.85; }
+  html:not(.lkl) #login #go { box-sizing:border-box; display:block; width:100%; height:46px; margin:10px 0 0; padding:0 6px; border:8px solid transparent; border-image:url(/pack/login/frame-v2/button-normal.png) 8 fill/8px stretch; border-radius:0; background:none; color:#fff; font-size:18px; line-height:1; text-shadow:0 2px 0 rgba(90,50,10,.6); box-shadow:none; image-rendering:pixelated; animation:none; }
+  html:not(.lkl) #login #go:hover { border-image-source:url(/pack/login/frame-v2/button-hover.png); }
+  html:not(.lkl) #login #go:active { border-image-source:url(/pack/login/frame-v2/button-pressed.png); transform:none; box-shadow:none; }
+  html:not(.lkl) #login #go:focus-visible { outline:3px solid #4f9a34; outline-offset:2px; }
   @keyframes lgBobD { 50% { transform:translateY(-6px) rotate(-3deg); } }
   @keyframes lgPulse { 50% { box-shadow:0 0 0 6px rgba(232,163,61,.35); } }
   @media (prefers-reduced-motion:reduce) { #login h1 .lg, #login #go { animation:none; } }
