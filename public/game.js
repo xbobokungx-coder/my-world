@@ -4818,11 +4818,30 @@ function drawPetGear(g, q, now, lv, dy) { // ของประดับลง�
     for (let i = 0; i < 2; i++) { const sx = ((k * 7 + i * 5) % 11) - 5, sy = -((k * 3 + i * 4) % 9) - 2; R('#fffbe0', hx + sx, hy + sy, 1, 1); if ((k + i) % 2) { R('#fffbe0', hx + sx - 1, hy + sy, 1, 1); R('#fffbe0', hx + sx + 1, hy + sy, 1, 1); } }
   }
 }
+// ---- ลูกสุนัขสไปรต์ My_Art (ชีตตามระดับ 1–5: 9 คอลัมน์ × 3 ทิศ ช่อง 64×64 ของประดับวาดมาในชีตแล้ว) ถ้าโหลดไม่สำเร็จใช้โค้ดวาดเดิม ----
+const DOG_CELL = 64, DOG_FOOT = 59, DOG_K = 0.4; // DOG_K = ย่อช่อง 64 ให้ตัวสุนัขสูงใกล้สัตว์อื่น (ยืนข้าง ≈19px ที่ระดับ 1) แล้วคูณ PETLV.scale ตามระดับ
+const dogLvImg = [1, 2, 3, 4, 5].map(n => { const i = new Image(); i.src = `pack/pets/dog-level-${n}.png`; return i; });
+function dogSheet(lv) { const i = dogLvImg[lv - 1]; return i && i.complete && i.naturalWidth >= DOG_CELL * 9 && i.naturalHeight >= DOG_CELL * 3 ? i : null; }
+function drawDogSprite(q, now, ctx, im, lv, sc) { // คืนความสูงหัวเหนือเส้นชื่อ (ใช้เหมือน PET_TOP)
+  if (q.moving || q.mvAt === undefined) q.mvAt = now; // นับเวลาที่อยู่นิ่ง
+  const still = now - q.mvAt, fd = q.fd | 0, side = fd === 0, f = q.dx || 1, s = DOG_K * sc, C = DOG_CELL;
+  const pose = q.moving ? 'walk' : q.sick || still > 14000 ? 'sleep' : still > 2500 ? 'sit' : 'idle';
+  const col = pose === 'walk' ? 2 + (Math.floor(q.anim * 11 / 6.2832 * 4) & 3) : pose === 'sleep' ? 7 + (Math.floor(now / 900 + q.id) & 1) : pose === 'sit' ? 6 : (Math.floor(now / 600 + q.id) & 1);
+  const fy = Math.round(q.y + 7 - DOG_FOOT * s); // เท้าอยู่แถว 59 ของช่อง → วางที่ q.y+7 (เท่าเงาเดิมของหมา)
+  ctx.fillStyle = 'rgba(38,40,16,.3)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 7, (pose === 'sleep' || side ? 25 : 18) * s, 3.2 * s + 0.6, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(Math.round(q.x), 0); if (side && f < 0) ctx.scale(-1, 1);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(im, col * C, fd * C, C, C, Math.round(-C * s / 2), fy, Math.round(C * s), Math.round(C * s)); ctx.restore();
+  const H = pose === 'sleep' ? 40 : side && pose !== 'sit' ? (lv >= 5 ? 53 : 50) : 58;
+  return H * s - 7 + 5;
+}
 function drawCompanion(q, now, ctx = mainCtx, noCull = false) { // สัตว์เลี้ยงคู่ใจ: หมา/แมวใช้ภาพเดียวกับสัตว์ประกอบฉาก นกวาดเองตัวเล็กๆ บินต่ำเกาะตามหลังเจ้าของ
   if (!noCull && (q.x < camX - 40 || q.x > camX + vw + 40 || q.y < camY - 40 || q.y > camY + vh + 40)) return;
   const lv = Math.max(1, Math.min(5, q.lv | 0 || 1)), sc = lv > 1 ? petLvScale(q) : 1;
   let top = PET_TOP[q.kind] || 12;
-  if (lv > 1) {
+  const dogIm = q.kind === 'dog' ? dogSheet(lv) : null;
+  if (dogIm) top = drawDogSprite(q, now, ctx, dogIm, lv, lv > 1 ? petLvScale(q) : 1);
+  else if (lv > 1) {
     if (!petLvCv) { petLvCv = document.createElement('canvas'); petLvCv.width = PETLV_W; petLvCv.height = PETLV_H; }
     const g = petLvCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PETLV_W, PETLV_H); g.imageSmoothingEnabled = false;
     g.translate(PETLV_FX - Math.round(q.x), PETLV_FY - Math.round(q.y));
@@ -5823,6 +5842,7 @@ function step(now) {
       else { cp.x = p.x + o.x; cp.y = p.y + 3 + bob + o.y; }
       cp.gx = cp.x; cp.gy = cp.y; cp.moving = false; cp.chase = false; cp.boat = true;
       if (dir === 2) cp.dx = -1; else if (dir === 3) cp.dx = 1; // เรือขึ้น/ลงคง dx เดิม
+      cp.fd = dir === 0 ? 2 : dir === 1 ? 1 : 0; // ทิศสำหรับสไปรต์หมา: 0 ข้าง 1 ลง 2 ขึ้น
       if (now > cp.nextSay) { cp.sayAt = now; cp.nextSay = now + 20000 + Math.random() * 30000; }
       continue;
     }
@@ -5845,7 +5865,7 @@ function step(now) {
     const d = Math.hypot(cp.gx - cp.x, cp.gy - cp.y), run = cp.chase ? (od > 70 ? 1.8 : 1.2) : play ? 1.25 : 0.45;
     if (d > 3) {
       const sp = Math.min(d, base * run * dt), nx = cp.x + (cp.gx - cp.x) / d * sp, ny = cp.y + (cp.gy - cp.y) / d * sp;
-      if (free(nx, ny)) { cp.x = nx; cp.y = ny; cp.moving = true; cp.anim += dt * (cp.chase || play ? 1.4 : 1); if (Math.abs(cp.gx - cp.x) > 3) cp.dx = cp.gx > cp.x ? 1 : -1; } else { cp.gx = cp.x; cp.gy = cp.y; cp.moving = false; }
+      if (free(nx, ny)) { const vx = nx - cp.x, vy = ny - cp.y; cp.fd = Math.abs(vx) >= Math.abs(vy) ? 0 : vy > 0 ? 1 : 2; cp.x = nx; cp.y = ny; cp.moving = true; cp.anim += dt * (cp.chase || play ? 1.4 : 1); if (Math.abs(cp.gx - cp.x) > 3) cp.dx = cp.gx > cp.x ? 1 : -1; } else { cp.gx = cp.x; cp.gy = cp.y; cp.moving = false; }
     } else { cp.moving = false; if (bird) cp.anim += dt * 0.5; }
     if (now > cp.nextSay) { cp.sayAt = now; cp.nextSay = now + 20000 + Math.random() * 30000; }
   }
