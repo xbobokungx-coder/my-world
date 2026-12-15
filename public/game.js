@@ -4818,29 +4818,57 @@ function drawPetGear(g, q, now, lv, dy) { // ของประดับลง�
     for (let i = 0; i < 2; i++) { const sx = ((k * 7 + i * 5) % 11) - 5, sy = -((k * 3 + i * 4) % 9) - 2; R('#fffbe0', hx + sx, hy + sy, 1, 1); if ((k + i) % 2) { R('#fffbe0', hx + sx - 1, hy + sy, 1, 1); R('#fffbe0', hx + sx + 1, hy + sy, 1, 1); } }
   }
 }
-// ---- ลูกสุนัขสไปรต์ My_Art (ชีตตามระดับ 1–5: 9 คอลัมน์ × 3 ทิศ ช่อง 64×64 ของประดับวาดมาในชีตแล้ว) ถ้าโหลดไม่สำเร็จใช้โค้ดวาดเดิม ----
-const DOG_CELL = 64, DOG_FOOT = 59, DOG_K = 0.4; // DOG_K = ย่อช่อง 64 ให้ตัวสุนัขสูงใกล้สัตว์อื่น (ยืนข้าง ≈19px ที่ระดับ 1) แล้วคูณ PETLV.scale ตามระดับ
-const dogLvImg = [1, 2, 3, 4, 5].map(n => { const i = new Image(); i.src = `pack/pets/dog-level-${n}.png`; return i; });
-function dogSheet(lv) { const i = dogLvImg[lv - 1]; return i && i.complete && i.naturalWidth >= DOG_CELL * 9 && i.naturalHeight >= DOG_CELL * 3 ? i : null; }
-function drawDogSprite(q, now, ctx, im, lv, sc) { // คืนความสูงหัวเหนือเส้นชื่อ (ใช้เหมือน PET_TOP)
+// ---- สัตว์เลี้ยงคู่ใจด้วยชีตสไปรต์ My_Art ตามระดับ 1–5 (หมา แมว นก ลิง คาปิบารา) ชีต 9 คอลัมน์ × 3 ทิศ ช่อง 64×64
+//      คอลัมน์ 0–1 ยืน • 2–5 เดิน/กระโดด • 6 นั่ง • 7–8 นอน • แถว 0 ขวา (ซ้ายพลิก) 1 ลง 2 ขึ้น • เท้าอยู่แถว 59 • เลเวล 5 มีแสงไซแอนใต้เท้าอยู่ในชีตแล้ว
+//      ถ้าภาพยังไม่โหลด/ขนาดผิด หรือเป็นธีมเทศกาล ใช้โค้ดวาดเดิม (drawCompanionBody + drawPetGear) ----
+const PET_CELL = 64, PET_FOOT = 59, PET_K = 0.4; // PET_K = ย่อช่อง 64 ให้สัตว์สูงราว 17–20px ที่ระดับ 1 แล้วคูณ PETLV.scale ตามระดับ
+const PET_ART = { dog: 'dog', cat: 'cat', bird: 'bird', monkey: 'monkey', capy: 'capybara' }; // kind ของสัตว์ → ชื่อไฟล์ชีต pack/pets/<ชื่อ>-level-N.png
+const petArtImg = {}, petTopCache = new WeakMap();
+function petArt(kind, lv) { // คืนชีตของชนิด/ระดับ หรือ null ถ้ายังไม่พร้อม (โหลดครั้งแรกตอนวาด เพื่อไม่อ่านค่า const ของธีมก่อนประกาศ)
+  const name = PET_ART[kind]; if (!name) return null;
+  let list = petArtImg[kind];
+  if (!list) {
+    const festival = (typeof THEME_CHRISTMAS !== 'undefined' && THEME_CHRISTMAS) || (typeof THEME_LOYKRATHONG !== 'undefined' && THEME_LOYKRATHONG);
+    list = petArtImg[kind] = [1, 2, 3, 4, 5].map(n => { const i = new Image(); if (!festival) i.src = `pack/pets/${name}-level-${n}.png`; return i; }); // ธีมเทศกาลไม่โหลดไฟล์โหมดปกติ
+  }
+  const i = list[lv - 1];
+  return i && i.complete && i.naturalWidth >= PET_CELL * 9 && i.naturalHeight >= PET_CELL * 3 ? i : null;
+}
+function petTopRows(im) { // แถวบนสุดที่มีพิกเซลของแต่ละทิศ [ข้าง ลง ขึ้น] วัดจากชีตจริง (ใช้วางชื่อ/อีโมจิ)
+  let t = petTopCache.get(im); if (t) return t;
+  t = [11, 1, 1];
+  try {
+    const w = im.naturalWidth, c = document.createElement('canvas'); c.width = w; c.height = im.naturalHeight;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, w, c.height).data;
+    t = [0, 1, 2].map(r => { for (let y = 0; y < PET_CELL; y++) for (let x = 0; x < w; x++) if (d[((r * PET_CELL + y) * w + x) * 4 + 3] > 0) return y; return PET_CELL; });
+  } catch (e) { /* อ่านพิกเซลไม่ได้ ใช้ค่าสำรอง */ }
+  petTopCache.set(im, t); return t;
+}
+function drawArtPet(q, now, ctx, im, lv, sc) { // คืนความสูงหัวเหนือเส้นชื่อ (ใช้แทน PET_TOP)
   if (q.moving || q.mvAt === undefined) q.mvAt = now; // นับเวลาที่อยู่นิ่ง
-  const still = now - q.mvAt, fd = q.fd | 0, side = fd === 0, f = q.dx || 1, s = DOG_K * sc, C = DOG_CELL;
+  const still = now - q.mvAt, fd = q.fd | 0, side = fd === 0, f = q.dx || 1, s = PET_K * sc, C = PET_CELL, T = petTopRows(im);
   const pose = q.moving ? 'walk' : q.sick || still > 14000 ? 'sleep' : still > 2500 ? 'sit' : 'idle';
   const col = pose === 'walk' ? 2 + (Math.floor(q.anim * 11 / 6.2832 * 4) & 3) : pose === 'sleep' ? 7 + (Math.floor(now / 900 + q.id) & 1) : pose === 'sit' ? 6 : (Math.floor(now / 600 + q.id) & 1);
-  const fy = Math.round(q.y + 7 - DOG_FOOT * s); // เท้าอยู่แถว 59 ของช่อง → วางที่ q.y+7 (เท่าเงาเดิมของหมา)
+  const fy = Math.round(q.y + 7 - PET_FOOT * s); // เท้าอยู่แถว 59 ของช่อง → วางที่ q.y+7 (เท่าเงาเดิม)
   ctx.fillStyle = 'rgba(38,40,16,.3)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 7, (pose === 'sleep' || side ? 25 : 18) * s, 3.2 * s + 0.6, 0, 0, 7); ctx.fill();
+  if (lv >= 5) { // แสงไซแอนฟุ้งใต้เท้า: ชีตมีแสงอยู่แล้ว แต่ย่อจาก 64px แล้วจางจนแทบไม่เห็นในเกม จึงวาดวงนุ่มซ้ำในโค้ดใต้ตัว (ตัวสัตว์วาดทับ)
+    const pulse = 0.85 + 0.15 * Math.sin(now / 420 + q.id), rx = 10 * sc, ry = 3 * sc;
+    ctx.save(); ctx.translate(Math.round(q.x), q.y + 8); ctx.scale(1, ry / rx);
+    const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); gr.addColorStop(0, `rgba(190,255,252,${(0.6 * pulse).toFixed(3)})`); gr.addColorStop(0.5, `rgba(90,240,232,${(0.3 * pulse).toFixed(3)})`); gr.addColorStop(1, 'rgba(90,240,232,0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill(); ctx.restore();
+  }
   ctx.save(); ctx.translate(Math.round(q.x), 0); if (side && f < 0) ctx.scale(-1, 1);
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(im, col * C, fd * C, C, C, Math.round(-C * s / 2), fy, Math.round(C * s), Math.round(C * s)); ctx.restore();
-  const H = pose === 'sleep' ? 40 : side && pose !== 'sit' ? (lv >= 5 ? 53 : 50) : 58;
-  return H * s - 7 + 5;
+  const H = pose === 'sleep' ? PET_FOOT - 19 : pose === 'sit' ? PET_FOOT - T[1] : PET_FOOT - T[fd];
+  return H * s - 2;
 }
 function drawCompanion(q, now, ctx = mainCtx, noCull = false) { // สัตว์เลี้ยงคู่ใจ: หมา/แมวใช้ภาพเดียวกับสัตว์ประกอบฉาก นกวาดเองตัวเล็กๆ บินต่ำเกาะตามหลังเจ้าของ
   if (!noCull && (q.x < camX - 40 || q.x > camX + vw + 40 || q.y < camY - 40 || q.y > camY + vh + 40)) return;
   const lv = Math.max(1, Math.min(5, q.lv | 0 || 1)), sc = lv > 1 ? petLvScale(q) : 1;
   let top = PET_TOP[q.kind] || 12;
-  const dogIm = q.kind === 'dog' ? dogSheet(lv) : null;
-  if (dogIm) top = drawDogSprite(q, now, ctx, dogIm, lv, lv > 1 ? petLvScale(q) : 1);
+  const art = petArt(q.kind, lv);
+  if (art) top = drawArtPet(q, now, ctx, art, lv, sc);
   else if (lv > 1) {
     if (!petLvCv) { petLvCv = document.createElement('canvas'); petLvCv.width = PETLV_W; petLvCv.height = PETLV_H; }
     const g = petLvCv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, PETLV_W, PETLV_H); g.imageSmoothingEnabled = false;
