@@ -364,7 +364,24 @@ const PixelVehicle = (() => {
     }
     return { draw, ready, lift: 17 };
   })();
-  // มอเตอร์ไซค์สไปรต์เขียนเอง (14 พ.ย. 2026): เด็กหมวกแดงขี่สกูตเตอร์แดง ธีมเดียวกับจักรยาน/รถยนต์ (หมวกแดง-ครีม เสื้อครีม กางเกงน้ำเงิน ตัวรถแดง) แต่วาดด้วยโค้ด ไม่ใช้ PixelLab • 1 พิกเซลศิลป์ = 1 พิกเซลเกม • ทิศ 0 ใต้(หน้า) 1 เหนือ(หลัง) 3 ตะวันออก (2 = พลิกจาก 3) • p.oldMoto = ใช้แบบเก่า (ไว้เทียบ)
+  // สกู๊ตเตอร์สไปรต์ภาพ (My_Art): เด็กหมวกแดงบนสกู๊ตเตอร์แดงจากชีต public/pack/scooter-rider.png (ช่อง 96×96 แถว 1 ใต้ 9 เฟรม แถว 2 ตะวันออก 5 เฟรม แถว 3 เหนือ 9 เฟรม แถว 0 ว่าง) ตะวันตกพลิกจากตะวันออก • ภาพยังไม่โหลด/ขนาดไม่ถูก/ p.oldMoto → ใช้ MotoGen วาดด้วยโค้ดเดิม
+  const ScooterAI = (() => {
+    const img = new Image(); let ok = false; img.onload = () => { ok = true; }; img.src = 'pack/scooter-rider.png';
+    const CELL = 96, ROWS = { 0: [1, 9, 48], 1: [3, 9, 48], 2: [2, 5, 48], 3: [2, 5, 48] }, FOOT = 83, S = 0.75; // dir → [แถว, จำนวนเฟรม, x กลางตัวในช่อง] • FOOT = แถวพื้นใต้ล้อ
+    const ready = () => ok && img.naturalWidth >= CELL * 9 && img.naturalHeight >= CELL * 4;
+    function draw(ctx, p, now) {
+      if (!ready()) return false;
+      const dir = p.dir || 0, moving = !!p.moving, [row, n, cx] = ROWS[dir] || ROWS[0], f = moving ? Math.floor((p.anim || 0) * 12) % n : 0;
+      const gx = Math.round(p.x), gy = Math.round(p.y + 12), sgn = dir === 2 ? -1 : 1, dw = CELL * S;
+      ctx.fillStyle = 'rgba(24,34,52,.3)'; ctx.beginPath(); ctx.ellipse(gx + (dir >= 2 ? sgn * 2 : 0), gy + 1, dir >= 2 ? 15 : 7, 4.5, 0, 0, 7); ctx.fill();
+      ctx.imageSmoothingEnabled = false;
+      const dy = gy - FOOT * S + 1;
+      if (dir === 2) { ctx.save(); ctx.translate(gx, 0); ctx.scale(-1, 1); ctx.drawImage(img, f * CELL, row * CELL, CELL, CELL, -cx * S, dy, dw, dw); ctx.restore(); }
+      else ctx.drawImage(img, f * CELL, row * CELL, CELL, CELL, gx - cx * S, dy, dw, dw);
+      return true;
+    }
+    return { draw, ready, lift: 23 };
+  })();  // มอเตอร์ไซค์สไปรต์เขียนเอง (14 พ.ย. 2026): เด็กหมวกแดงขี่สกูตเตอร์แดง ธีมเดียวกับจักรยาน/รถยนต์ (หมวกแดง-ครีม เสื้อครีม กางเกงน้ำเงิน ตัวรถแดง) แต่วาดด้วยโค้ด ไม่ใช้ PixelLab • 1 พิกเซลศิลป์ = 1 พิกเซลเกม • ทิศ 0 ใต้(หน้า) 1 เหนือ(หลัง) 3 ตะวันออก (2 = พลิกจาก 3) • p.oldMoto = ใช้แบบเก่า (ไว้เทียบ)
   const MotoGen = (() => {
     const R = ramp('#d94a3a', .3, .22), SKIN = '#f5cfa0', SKIN2 = '#dca878', SHIRT = '#efe0c4', SHIRT2 = '#c9b48e', SHORT = '#4a6a9a', SHORT2 = '#364f78', HAIR = '#5a3320', HAIR2 = '#3e2216', CREAM = '#f0dcc0', SHOE = '#3a2418', DARK = '#262a33', STEEL = '#aab4bd', STEEL2 = '#6a6f7a', GLASS = '#8fd0f0', LAMP = '#ffe27a', SEAT = '#4a3020';
     const GR = 48; // แถวพื้นใต้ยาง (พิกเซลศิลป์)
@@ -447,12 +464,13 @@ const PixelVehicle = (() => {
     }
     return { draw, lift: 19 };
   })();
-  const lift = (kind, p) => (kind === 'scooter' && !(p && p.oldMoto) ? MotoGen.lift : kind === 'bike' && BikeAI.ready() ? BikeAI.lift : kind === 'car' && CarAI.ready() ? CarAI.lift : ({ bike: 6, scooter: 5, car: 6 }[kind] || 0) * SC); // ความสูงที่ตัวละครยกขึ้นจากพื้น (พิกเซลเกม) ไว้เลื่อนป้ายชื่อ/ฟองแชทตาม
+  const lift = (kind, p) => (kind === 'scooter' && !(p && p.oldMoto) ? (ScooterAI.ready() ? ScooterAI.lift : MotoGen.lift) : kind === 'bike' && BikeAI.ready() ? BikeAI.lift : kind === 'car' && CarAI.ready() ? CarAI.lift : ({ bike: 6, scooter: 5, car: 6 }[kind] || 0) * SC); // ความสูงที่ตัวละครยกขึ้นจากพื้น (พิกเซลเกม) ไว้เลื่อนป้ายชื่อ/ฟองแชทตาม
   // วาดผู้ขี่ + ยานพาหนะ: p.veh = bike|scooter|car, p.moving/p.anim ใช้เป็นจังหวะล้อ
   function draw(ctx, p, now, PC) {
     const kind = p.veh, dir = p.dir || 0, moving = !!p.moving, anim = p.anim || 0;
     if (kind === 'bike' && BikeAI.draw(ctx, p, now)) return; // สไปรต์ AI ทั้งตัว (ถ้าโหลดภาพแล้ว)
     if (kind === 'car' && CarAI.draw(ctx, p, now)) return;
+    if (kind === 'scooter' && !p.oldMoto && ScooterAI.draw(ctx, p, now)) return; // สไปรต์ภาพ My_Art (ถ้าโหลดแล้ว)
     if (kind === 'scooter' && !p.oldMoto) return MotoGen.draw(ctx, p, now); // สกูตเตอร์สไปรต์เขียนเอง (p.oldMoto = แบบเก่า)
     const wr = Object.assign({}, Shared.WEAR_DEFAULT, p.wear), pc = (p.pc || Shared.PANTS_COLOR);
     const fr = moving ? Math.floor(anim * (kind === 'car' ? 14 : kind === 'scooter' ? 12 : 9)) & 3 : 0;
