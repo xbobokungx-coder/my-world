@@ -4849,7 +4849,8 @@ function drawArtPet(q, now, ctx, im, lv, sc) { // คืนความสูง
   const still = now - q.mvAt, fd = q.fd | 0, side = fd === 0, f = q.dx || 1, s = PET_K * sc, C = PET_CELL, T = petTopRows(im);
   const pose = q.moving ? 'walk' : q.sick || still > 14000 ? 'sleep' : still > 2500 ? 'sit' : 'idle';
   const col = pose === 'walk' ? 2 + (Math.floor(q.anim * 11 / 6.2832 * 4) & 3) : pose === 'sleep' ? 7 + (Math.floor(now / 900 + q.id) & 1) : pose === 'sit' ? 6 : (Math.floor(now / 600 + q.id) & 1);
-  const fy = Math.round(q.y + 7 - PET_FOOT * s); // เท้าอยู่แถว 59 ของช่อง → วางที่ q.y+7 (เท่าเงาเดิม)
+  const lift = q.kind === 'bird' ? (q.moving ? 11 : 4) : 0; // นกลอยจากพื้น (บินต่ำตามเจ้าของ เหมือนก่อนใช้ชีต) • เงายังอยู่พื้น
+  const fy = Math.round(q.y + 7 - PET_FOOT * s - lift); // เท้าอยู่แถว 59 ของช่อง → วางที่ q.y+7 (เท่าเงาเดิม)
   ctx.fillStyle = 'rgba(38,40,16,.3)'; ctx.beginPath(); ctx.ellipse(q.x, q.y + 7, (pose === 'sleep' || side ? 25 : 18) * s, 3.2 * s + 0.6, 0, 0, 7); ctx.fill();
   if (lv >= 5) { // แสงไซแอนฟุ้งใต้เท้า: ชีตมีแสงอยู่แล้ว แต่ย่อจาก 64px แล้วจางจนแทบไม่เห็นในเกม จึงวาดวงนุ่มซ้ำในโค้ดใต้ตัว (ตัวสัตว์วาดทับ)
     const pulse = 0.85 + 0.15 * Math.sin(now / 420 + q.id), rx = 10 * sc, ry = 3 * sc;
@@ -4861,7 +4862,7 @@ function drawArtPet(q, now, ctx, im, lv, sc) { // คืนความสูง
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(im, col * C, fd * C, C, C, Math.round(-C * s / 2), fy, Math.round(C * s), Math.round(C * s)); ctx.restore();
   const H = pose === 'sleep' ? PET_FOOT - 19 : pose === 'sit' ? PET_FOOT - T[1] : PET_FOOT - T[fd];
-  return H * s - 2;
+  return H * s - 2 + lift;
 }
 function drawCompanion(q, now, ctx = mainCtx, noCull = false) { // สัตว์เลี้ยงคู่ใจ: หมา/แมวใช้ภาพเดียวกับสัตว์ประกอบฉาก นกวาดเองตัวเล็กๆ บินต่ำเกาะตามหลังเจ้าของ
   if (!noCull && (q.x < camX - 40 || q.x > camX + vw + 40 || q.y < camY - 40 || q.y > camY + vh + 40)) return;
