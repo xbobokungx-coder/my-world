@@ -109,9 +109,9 @@ w.dirty = true; w.save(true);
 const BULK = new Set(['init', 's', 'scene']); // ข้อความก้อนใหญ่/ถี่: เก็บเป็นจำนวน + แฮช
 const digest = ws => {
   const out = { msgs: [], bulk: {} };
-  for (const m of ws.msgs) {
+  for (let m of ws.msgs) {
     if (BULK.has(m.t)) { const o = out.bulk[m.t] || (out.bulk[m.t] = { n: 0, h: crypto.createHash('sha1') }); o.n++; o.h.update(JSON.stringify(m)); }
-    else out.msgs.push(m);
+    else { if (m.ver) { m = Object.assign({}, m); m.ver = 'V'; } out.msgs.push(m); } // ver = เวอร์ชันไฟล์ client เปลี่ยนตามเวลาแก้ไฟล์ ไม่ใช่พฤติกรรมเกม
   }
   for (const k of Object.keys(out.bulk)) out.bulk[k] = { n: out.bulk[k].n, sha1: out.bulk[k].h.digest('hex') };
   return out;

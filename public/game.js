@@ -150,7 +150,11 @@ function applyMapCells(cells) {
 function handle(m) {
   switch (m.t) {
     case 'err': if (joined && rc) { const d = $('dc').firstElementChild; if (d) d.textContent = m.text || 'เชื่อมต่อใหม่ไม่สำเร็จ'; noRetry = true; rcStop(true); break; } $('loginErr').textContent = m.text; $('go').disabled = false; if (m.need === 'pin' || m.need === 'setpin') $('pin').focus(); if (m.need === 'akey') { $('akey').classList.remove('hidden'); $('akey').focus(); ls.set('mw_akey', ''); } break;
-    case 'w':
+    case 'w': {
+      const mv = document.querySelector('meta[name="mw-ver"]'), cv = mv && mv.content; // เวอร์ชันไฟล์ที่หน้านี้โหลดมา เทียบกับเซิร์ฟเวอร์: ไม่ตรง = แท็บเก่าค้างหลังอัปเดต → โหลดใหม่เองหนึ่งครั้ง
+      if (m.ver && cv !== m.ver) { let tried = ''; try { tried = sessionStorage.getItem('mw-reload-ver') || ''; } catch (e) { /* ไม่มี storage */ } if (tried !== m.ver) { try { sessionStorage.setItem('mw-reload-ver', m.ver); } catch (e) { /* ไม่มี storage */ } location.reload(); return; } }
+    }
+    // falls through
       setTimeout(noticeIntro, 2500); send({ t: 'lotto', a: 'get' }); // ถามหวยรอรับไว้ขึ้นจุดแดง
       if (rc) rcStop(false); resetScene(); lastHeld = null; joined = true; myId = m.id; inv = m.inv; if (m.fr) freshSt = m.fr; farm = m.farm; skills = Object.assign({ farm: 0, fish: 0, animal: 0, wood: 0 }, m.skills); if (m.arc) arcSt = m.arc; timeOffset = m.time - Date.now(); setHunger(m.hunger === undefined ? 80 : m.hunger);
       dur = m.dur || {}; deepFloor = m.deep || 1; wtr = m.wtr === undefined ? CANS[canTier(inv)].cap : m.wtr; setCin(m.cin);
@@ -1070,7 +1074,7 @@ let luckSt = null;
 
 const vendorNpc = () => { for (const n of npcs.values()) if (n.vd) return n; return null; };
 let vendorImg = null;
-function vendorSheet() { if (!vendorImg) { const festival = (typeof THEME_CHRISTMAS !== 'undefined' && THEME_CHRISTMAS) || (typeof THEME_LOYKRATHONG !== 'undefined' && THEME_LOYKRATHONG); vendorImg = new Image(); if (!festival) vendorImg.src = 'pack/npc/lotto-seller-864x384.png'; } return vendorImg.complete && vendorImg.naturalWidth >= 864 ? vendorImg : null; } // จุดเสียบชีตจริงของ My_Art: เปลี่ยนไฟล์นี้ (แถว 1 ลง 9 • 2 ขวา 5 • 3 ขึ้น 9 เฟรม ช่อง 96 ซ้ายสะท้อนจากขวา)
+function vendorSheet() { if (!vendorImg) { vendorImg = new Image(); vendorImg.src = 'pack/npc/lotto-seller-864x384.png'; /* โหลดทุกโหมด: ป้าแดงเป็นตัวละครของฟีเจอร์ ไม่ใช่ภาพธีม */ } return vendorImg.complete && vendorImg.naturalWidth >= 864 ? vendorImg : null; } // จุดเสียบชีตจริงของ My_Art: เปลี่ยนไฟล์นี้ (แถว 1 ลง 9 • 2 ขวา 5 • 3 ขึ้น 9 เฟรม ช่อง 96 ซ้ายสะท้อนจากขวา)
 function drawVendor(n, now) { // วาดป้าแดงจากชีต • true = วาดแล้ว • false = ชีตยังไม่พร้อม ให้ใช้ตัวคนเดิมแทน
   const im = vendorSheet(); if (!im) return false;
   const d = n.dir | 0, row = d === 0 ? 1 : d === 1 ? 3 : 2, cnt = row === 2 ? 5 : 9, still = n.tk || !n.moving, fr = still ? 0 : Math.floor(now / 110) % cnt, k = 0.75, W = Math.round(96 * k), fx = Math.round(n.x), fy = Math.round(n.y + 10 - 84 * k);

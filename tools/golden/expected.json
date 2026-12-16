@@ -1795,6 +1795,7 @@
   "msgs": [
    {
     "t": "w",
+    "ver": "V",
     "deep": 1,
     "first": true,
     "admin": false,
@@ -8318,6 +8319,7 @@
   "msgs": [
    {
     "t": "w",
+    "ver": "V",
     "deep": 1,
     "first": true,
     "admin": false,

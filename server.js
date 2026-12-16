@@ -205,7 +205,7 @@ class World {
     const now = Date.now(), farm = {};
     for (const k in this.farm) farm[k] = this.pub(this.farm[k], now);
     send(p, {
-      t: 'w', ...(admin ? { dev: devStatus() } : {}), deep: rec.deep || 1, first: rec.joins === 1, admin: !!admin, id: p.id, x: p.x, y: p.y, inv: S.invPub(rec), fr: this.freshPub(rec, key), skills: rec.skills, arc: this.arcPub(rec), hunger: Math.round(rec.hunger), dur: this.durPub(p), wtr: this.waterCur(p), cin: this.cinemaPub(), farm, time: now, room: this.room,
+      t: 'w', ver: buildVer(), ...(admin ? { dev: devStatus() } : {}), deep: rec.deep || 1, first: rec.joins === 1, admin: !!admin, id: p.id, x: p.x, y: p.y, inv: S.invPub(rec), fr: this.freshPub(rec, key), skills: rec.skills, arc: this.arcPub(rec), hunger: Math.round(rec.hunger), dur: this.durPub(p), wtr: this.waterCur(p), cin: this.cinemaPub(), farm, time: now, room: this.room,
       trees: this.treeList(), npcs: this.npcs.map(n => this.npcPub(n)), pets: this.pets.map(q => this.petPub(q)),
       players: [...this.players.values()].filter(q => !q.scene).map(q => this.pubFull(q)),
       roster: [...this.players.values()].map(q => Object.assign({ voice: !!q.voice }, this.pubFull(q))), // ทุกคนออนไลน์ในห้อง (ข้ามฉาก) ใช้ทำรายชื่อและการโทร
@@ -865,6 +865,12 @@ function handleBug(req, res) {
   });
 }
 
+var _ver; // eslint: กำหนดค่าตอนเรียกครั้งแรก (ห้อง/ผู้เล่นอาจเรียกก่อนบรรทัดนี้ทำงาน)
+function buildVer() { // เวอร์ชันไฟล์ฝั่ง client (public/*.js + index.html) จากขนาด+เวลาแก้ไข • คำนวณซ้ำทุก 3 วินาที
+  const now = Date.now(); if (_ver && now - _ver.at < 3000) return _ver.v;
+  let h = 0; try { for (const n of fs.readdirSync(PUB).sort()) if (n.endsWith('.js') || n === 'index.html') { const st = fs.statSync(path.join(PUB, n)); h = (h * 31 + st.size + Math.floor(st.mtimeMs)) % 2147483647; } } catch (e) { /* ไม่เจอก็ใช้ค่าเดิม */ }
+  _ver = { at: now, v: h.toString(36) }; return _ver.v;
+}
 const server = http.createServer((req, res) => {
   let u;
   try { u = decodeURIComponent(req.url.split('?')[0]); } catch (e) { res.writeHead(400); return res.end(); }
@@ -878,6 +884,7 @@ const server = http.createServer((req, res) => {
   if (!f.startsWith(PUB + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(f, (e, d) => {
     if (e) { res.writeHead(404); return res.end('Not found'); }
+    if (u === '/index.html') { const v = buildVer(); d = Buffer.from(d.toString('utf8').replace(/(<script src="[A-Za-z0-9_-]+\.js)"/g, '$1?v=' + v + '"').replace('<head>', '<head><meta name="mw-ver" content="' + v + '">')); } // ใส่เวอร์ชันไฟล์ client ท้ายสคริปต์ (กัน cache เก่า) + meta ให้ client เทียบกับเซิร์ฟเวอร์
     res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(d);
   });
