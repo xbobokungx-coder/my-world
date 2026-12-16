@@ -29,20 +29,21 @@ const step = (sec) => { for (let i = 0; i < sec * 10; i++) w.vendorStep(v, 0.1, 
 
 // ---- เส้นทางวงกลางเมือง: ทุกจุดต่อถึงกันได้ อยู่ในกรอบใจกลาง ไม่วนกองไฟ ไม่ทับวัตถุสำคัญ และเดินจริงหลายรอบไม่ชน ----
 {
-  const inBox = (x, y) => x >= 19 && x <= 45 && y >= 8 && y <= 20; // กรอบใจกลางเมือง (หน่วยช่อง)
+  const inBox = (x, y) => x >= 19 && x <= 45 && y >= 8 && y <= 30; // กรอบใจกลางเมืองถึงย่านกองไฟ (หน่วยช่อง)
   assert.ok(v.route.every(([x, y]) => inBox(x, y)), 'จุดเส้นทางต้องอยู่ในกรอบใจกลางเมือง');
-  assert.ok(v.route.every(([x, y]) => Math.hypot(x - S.FIRE.x, y - S.FIRE.y) > 6), 'เส้นทางต้องไม่วนใกล้กองไฟ');
+  assert.ok(v.route.every(([x, y]) => Math.hypot(x - S.FIRE.x, y - S.FIRE.y) > 2), 'จุดเส้นทางห้ามทับกองไฟ');
   assert.ok(!v.route.some(([x, y]) => [S.LUCKY, S.ATM, S.BOARD, S.RANKBOARD, S.FLEA].some(o => o.x === x && o.y === y)), 'ห้ามทับตู้/ป้ายสำคัญ');
-  let tiles = 0;
+  let tiles = 0, nearFire = 0;
   for (let i = 0; i < v.route.length; i++) { const a = v.route[i], t = { x: (a[0] + 0.5) * TS, y: (a[1] + 0.5) * TS, path: [] }; assert.ok(w.npcPlan(t, v.route[(i + 1) % v.route.length]), 'เส้นทางต่อไม่ถึง ' + a); tiles += t.path.length; }
-  assert.ok(tiles <= 90, 'วงต้องสั้นกระชับ (ช่อง ' + tiles + ')');
+  assert.ok(tiles <= 100, 'วงต้องสั้นกระชับ (ช่อง ' + tiles + ')');
   const seen = new Set(); let blocked = 0, outside = 0; const sx = v.x, sy = v.y;
-  for (let i = 0; i < 20 * 600; i++) { w.vendorStep(v, 0.1, Date.now()); if (S.blockedAt(w.map, v.x, v.y)) blocked++; const tx = Math.floor(v.x / TS), ty = Math.floor(v.y / TS); if (!inBox(tx, ty)) outside++; for (const [rx, ry] of v.route) if (Math.abs(tx - rx) <= 1 && Math.abs(ty - ry) <= 1) seen.add(rx + ',' + ry); }
+  for (let i = 0; i < 20 * 600; i++) { w.vendorStep(v, 0.1, Date.now()); if (S.blockedAt(w.map, v.x, v.y)) blocked++; const tx = Math.floor(v.x / TS), ty = Math.floor(v.y / TS); if (!inBox(tx, ty)) outside++; if (Math.hypot(tx - S.FIRE.x, ty - S.FIRE.y) <= 5) nearFire++; for (const [rx, ry] of v.route) if (Math.abs(tx - rx) <= 1 && Math.abs(ty - ry) <= 1) seen.add(rx + ',' + ry); }
   assert.strictEqual(blocked, 0, 'ป้าต้องไม่เดินชนสิ่งกีดขวาง');
+  assert.ok(nearFire > 0, 'ป้าต้องผ่านย่านกองไฟ (ห่างไม่เกิน 5 ช่อง)');
   assert.strictEqual(outside, 0, 'ป้าต้องไม่ออกนอกกรอบใจกลางเมือง');
   assert.strictEqual(seen.size, v.route.length, 'เดินจริง 20 นาทีต้องผ่านครบทุกจุดของวง');
   v.x = sx; v.y = sy; v.path = []; v.ri = 0;
-  console.log('  เส้นทาง: วงกลางเมือง ' + tiles + ' ช่อง ต่อถึงกัน ไม่ชน ไม่ออกกรอบ ไม่ใกล้กองไฟ');
+  console.log('  เส้นทาง: วงกลางเมือง ' + tiles + ' ช่อง ต่อถึงกัน ไม่ชน ไม่ออกกรอบ ผ่านย่านกองไฟ');
 }
 
 // ---- คุย: ต้องอยู่ในระยะ • ระหว่างคุยต้องหยุด ----
