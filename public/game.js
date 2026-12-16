@@ -4706,7 +4706,7 @@ function drawAnimalPx(type, c, now, top, prodE) {
   ctx.fillStyle = 'rgba(38,40,16,.3)'; ctx.beginPath(); ctx.ellipse(x, y + sh[2], sh[0], sh[1], 0, 0, 7); ctx.fill();
   const step = eat ? (((now / (type === 'chicken' ? 900 : 1500) + (c.id || 0) * 0.37) % 1) > 0.8 ? 1 : 0) : moving ? Math.floor(c.anim * (ANIMAL_STEP[type] || 4)) % 2 : 0;
   const hop = moving && (type === 'chicken' || type === 'duck') ? step : 0; // ไก่/เป็ดเด้งตัว 1 px ตามจังหวะก้าว
-  PixelUI.animal(ctx, type, c, { f: c.lr || c.dx || 1, v: eat ? 's' : c.face || 's', eat, step, blink: blinkOf(c, now), prod: !!c.prod, hop });
+  PixelUI.animal(ctx, type, c, { f: c.lr || c.dx || 1, v: eat ? 's' : c.face || 's', eat, step, mv: moving, blink: blinkOf(c, now), prod: !!c.prod, hop });
   if (c.prod) PixelUI.world(ctx, prodE, x, y - top - 3 + Math.sin(now / 250) * 2, 14);
   else if (c.fed) PixelUI.world(ctx, '💗', x, y - top - 3, 14);
 }
@@ -4738,7 +4738,7 @@ function drawBee(c, now) { // ผึ้ง: บินวนรอบรังเ
   const hov = 9 + Math.sin(now / 180 + (c.id || 0)) * 1.5;
   ctx.fillStyle = 'rgba(38,40,16,.22)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 6, 4, 1.4, 0, 0, 7); ctx.fill();
   PixelUI.animal(ctx, 'bee', c, { f: c.lr || c.dx || 1, step: Math.floor(now / 90) % 2, hop: hov });
-  if (c.prod) PixelUI.world(ctx, '🍯', c.x, c.y - hov - 14 + Math.sin(now / 250) * 2, 12);
+  if (c.prod) PixelUI.world(ctx, '🍯', c.x, c.y - hov - 19 + Math.sin(now / 250) * 2, 12); // ไอคอนลอยสูงขึ้น 5px ไม่บังตัวผึ้ง (ตัวผึ้งมีขอบ 22x18 ตามกรอบเดิม)
 }
 // รังผึ้ง (ลัง) ตั้งข้างต้นไม้ถาวร • ขึ้นไอคอนน้ำผึ้งเมื่อมีผึ้งที่รังนี้ผลิตน้ำผึ้งเสร็จแล้ว
 function drawHive(hx, hy, now) {

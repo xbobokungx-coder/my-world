@@ -552,8 +552,31 @@ const PixelUI = (() => {
       if (o.blink) r(x, EYE, 8, 3, 2, 1); else r(x, EYE, 9, 3, 1, 1); r(x, '#f2948f', 10, 4, 1, 1);
     }
   } };
+  // ชีตสัตว์จาก My_Art (ทีละชนิด): แถว 0 ข้าง(หันขวา ซ้ายพลิก) 1 หน้า 2 หลัง • คอลัมน์ 0 ยืน 1-2 เดิน 3 จิก • ช่อง cw×ch วาด ×2 จุดยึดเดียวกับสไปรต์โค้ด • โหลดไม่สำเร็จ = ใช้โค้ดวาดเดิม (ตั้ง sprites[type] = null เพื่อปิด)
+  const sprites = { chicken: { src: 'pack/animals/chicken-sheet.png', cw: 14, ch: 12, cols: 4, rows: 3, foot: 10, img: null, peckToggle: true, blink: { src: 'pack/animals/chicken-blink.png', img: null } },
+    duck: { src: 'pack/animals/duck-sheet.png', cw: 16, ch: 12, cols: 5, rows: 3, foot: 10, img: null, eatCol: 3, blinkCol: 4 },
+    bee: { src: 'pack/animals/bee-sheet.png', cw: 9, ch: 7, cols: 2, rows: 1, img: null, flap: true, outline: true },
+    cow: { src: 'pack/animals/cow-sheet.png', cw: 31, ch: 20, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6], rowDy: [2, 0, 0] },
+    pig: { src: 'pack/animals/pig-sheet.png', cw: 26, ch: 15, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6] },
+    turkey: { src: 'pack/animals/turkey-sheet.png', cw: 22, ch: 17, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -4, -4] },
+    goat: { src: 'pack/animals/goat-sheet.png', cw: 24, ch: 17, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -8, -8], rowDy: [2, 2, 2] },
+    sheep: { src: 'pack/animals/sheep-sheet.png', cw: 25, ch: 17, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -4, -4], ready: { src: 'pack/animals/sheep-ready.png', img: null } } }; // ready = ชีตตอนมีผลผลิตพร้อมเก็บ (o.prod) ขนฟูขึ้น 1px // rowDx/rowDy = ชดเชยต่อแถว: หน้า/หลังกึ่งกลางเซลล์ไม่ตรงสไปรต์เดิม → ขยับซ้าย; rowDy ลงให้เท้าเท่าเดิม // alignOld = วางเซลล์ที่จุดเริ่มสไปรต์โค้ดเดิม (ตัด outline 1px) แทนยึดเท้า // outline = เติมขอบดำ 1px รอบเฟรมตอนวาดด้วย addOutline เดียวกับสไปรต์โค้ด // flap = ผึ้ง: 2 เฟรมปีก (step 1 = ปีกขึ้น) // peckToggle = จิกสลับกับท่ายืน (ไก่) • eatCol/blinkCol = คอลัมน์ในชีตเดียวกัน
+  function outlined(sp, col) { // เฟรมที่เติมขอบแล้ว (แคชต่อคอลัมน์) ช่องว่างรอบ 1px
+    const f = sp.frames || (sp.frames = []); if (!f[col]) { const c = cv(sp.cw + 2, sp.ch + 2); c.getContext('2d').drawImage(sp.img, col * sp.cw, 0, sp.cw, sp.ch, 1, 1, sp.cw, sp.ch); addOutline(c); f[col] = c; } return f[col]; }
+  function blinkOf2(sp) { const b = sp.blink; if (!b) return null; if (!b.img) { b.img = new Image(); b.img.src = b.src; } return b.img.complete && b.img.naturalWidth === sp.cw * 3 && b.img.naturalHeight === sp.ch ? b.img : null; } // เฟรมกะพริบตา 3 ช่อง ข้าง/หน้า/หลัง (ใช้ตอนยืนเท่านั้น)
+  function readyImg(sp, o) { const r = sp.ready; if (!r || !o.prod) return null; if (!r.img) { r.img = new Image(); r.img.src = r.src; } return r.img.complete && r.img.naturalWidth === sp.cw * sp.cols && r.img.naturalHeight === sp.ch * sp.rows ? r.img : null; } // ชีต 'พร้อมเก็บ' (ถ้าโหลดไม่ได้ ใช้ชีตปกติ)
+  function sheetOf(type) { const sp = sprites[type]; if (!sp) return null; if (!sp.img) { sp.img = new Image(); sp.img.src = sp.src; } return sp.img.complete && sp.img.naturalWidth === sp.cw * sp.cols && sp.img.naturalHeight === sp.ch * sp.rows ? sp : null; }
   const acache = new Map();
   function animal(ctx, type, c, o) { // o: { f: -1|1 ทิศ, step: 0|1 เฟรมเดิน, blink, prod, hop, v: 's'|'f'|'b' มุมมอง (หน้า/หลังไม่พลิก), eat: ก้มกิน }
+    const sp = sheetOf(type);
+    if (sp) { // ชีตจริง: เลือกแถวตามมุมมอง คอลัมน์ตามท่า (กินหญ้า = จิกเป็นจังหวะ เดิน = สลับเฟรม 1-2)
+      const d0 = A[type], row = sp.rows === 1 ? 0 : o.v === 'f' ? 1 : o.v === 'b' ? 2 : 0, eatC = sp.eatCol === undefined ? 3 : sp.eatCol, col0 = o.eat ? (sp.peckToggle && !o.step ? 0 : eatC) : o.mv ? 1 + (o.step & 1) : 0, col = sp.flap ? (o.step ? 0 : 1) : sp.blinkCol !== undefined && o.blink && !o.eat && !o.mv ? sp.blinkCol : col0, top0 = Math.round(sp.flap || sp.alignOld ? c.y + d0.ground - (d0.h + 1) * 2 + (sp.outline ? 0 : 2) + (sp.rowDy ? sp.rowDy[row] : 0) - (o.hop || 0) : c.y + d0.ground + 1 - (sp.foot * 2 + 1) - (o.hop || 0)), w0 = sp.cw * 2, h0 = sp.ch * 2, mx = ((sp.flap || sp.alignOld) && !sp.outline ? 2 : 0) + (sp.rowDx ? sp.rowDx[row] : 0), ol = sp.outline ? 1 : 0;
+      const bl = o.blink && !o.eat && !o.mv ? blinkOf2(sp) : null, im = ol ? outlined(sp, col) : bl || readyImg(sp, o) || sp.img, sx = ol ? 0 : bl ? row * sp.cw : col * sp.cw, sy = ol ? 0 : bl ? 0 : row * sp.ch, sw = sp.cw + ol * 2, sh = sp.ch + ol * 2; // กะพริบ = ใช้ชีต blink แทนเฟรมยืน
+      ctx.imageSmoothingEnabled = false;
+      if (o.f < 0 && row === 0) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(im, sx, sy, sw, sh, -(d0.cx + 1) * 2 + mx, top0, sw * 2, sh * 2); ctx.restore(); }
+      else ctx.drawImage(im, sx, sy, sw, sh, Math.round(c.x) - (d0.cx + 1) * 2 + mx, top0, sw * 2, sh * 2);
+      return;
+    }
     const d = A[type] || A.chicken, key = [type, o.step, o.blink ? 1 : 0, o.prod ? 1 : 0, o.idle ? 1 : 0, o.v || 's', o.eat ? 1 : 0].join('|');
     let s = acache.get(key);
     if (!s) { s = mk(d.w, d.h, x => d.fn(x, { f: o.step, blink: o.blink, prod: o.prod, idle: !!o.idle, v: o.v, eat: !!o.eat })); acache.set(key, s); }
@@ -572,6 +595,6 @@ const PixelUI = (() => {
   ];
   const crop = s => crops[Math.max(0, Math.min(3, s))];
 
-  return { icon: pix, url: dataUrl, world, dom, watch, animal, crop, A, PICK_PAL, AXE_PAL, ROD_PAL, HOE_PAL, HOE_H, HAND };
+  return { icon: pix, url: dataUrl, world, dom, watch, animal, crop, A, sprites, PICK_PAL, AXE_PAL, ROD_PAL, HOE_PAL, HOE_H, HAND };
 })();
 if (document.body) PixelUI.watch(); else addEventListener('DOMContentLoaded', () => PixelUI.watch());
