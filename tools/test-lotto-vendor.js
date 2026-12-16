@@ -27,18 +27,22 @@ const step = (sec) => { for (let i = 0; i < sec * 10; i++) w.vendorStep(v, 0.1, 
   console.log('  ป้าแดง: เดินวนเส้นทางเมื่อไม่มีคนคุย');
 }
 
-// ---- เส้นทางทั่วเมือง: ทุกจุดต่อถึงกันได้ ผ่านย่านเหนือ/กลาง/ใต้ ไม่ทับวัตถุสำคัญ และเดินจริงไม่ชนสิ่งกีดขวาง ----
+// ---- เส้นทางวงกลางเมือง: ทุกจุดต่อถึงกันได้ อยู่ในกรอบใจกลาง ไม่วนกองไฟ ไม่ทับวัตถุสำคัญ และเดินจริงหลายรอบไม่ชน ----
 {
-  const ys = v.route.map(r => r[1]);
-  assert.ok(ys.some(y => y < 8) && ys.some(y => y >= 9 && y <= 24) && ys.some(y => y >= 26), 'เส้นทางต้องผ่านย่านเหนือ กลาง และใต้');
+  const inBox = (x, y) => x >= 19 && x <= 45 && y >= 8 && y <= 20; // กรอบใจกลางเมือง (หน่วยช่อง)
+  assert.ok(v.route.every(([x, y]) => inBox(x, y)), 'จุดเส้นทางต้องอยู่ในกรอบใจกลางเมือง');
+  assert.ok(v.route.every(([x, y]) => Math.hypot(x - S.FIRE.x, y - S.FIRE.y) > 6), 'เส้นทางต้องไม่วนใกล้กองไฟ');
   assert.ok(!v.route.some(([x, y]) => [S.LUCKY, S.ATM, S.BOARD, S.RANKBOARD, S.FLEA].some(o => o.x === x && o.y === y)), 'ห้ามทับตู้/ป้ายสำคัญ');
-  for (let i = 0; i < v.route.length; i++) { const a = v.route[i], t = { x: (a[0] + 0.5) * TS, y: (a[1] + 0.5) * TS, path: [] }; assert.ok(w.npcPlan(t, v.route[(i + 1) % v.route.length]), 'เส้นทางต่อไม่ถึง ' + a); }
-  const seen = new Set(); let blocked = 0; const sx = v.x, sy = v.y;
-  for (let i = 0; i < 20 * 600; i++) { w.vendorStep(v, 0.1, Date.now()); if (S.blockedAt(w.map, v.x, v.y)) blocked++; seen.add(Math.floor(v.y / TS) < 8 ? 'N' : Math.floor(v.y / TS) <= 24 ? 'M' : 'S'); }
+  let tiles = 0;
+  for (let i = 0; i < v.route.length; i++) { const a = v.route[i], t = { x: (a[0] + 0.5) * TS, y: (a[1] + 0.5) * TS, path: [] }; assert.ok(w.npcPlan(t, v.route[(i + 1) % v.route.length]), 'เส้นทางต่อไม่ถึง ' + a); tiles += t.path.length; }
+  assert.ok(tiles <= 90, 'วงต้องสั้นกระชับ (ช่อง ' + tiles + ')');
+  const seen = new Set(); let blocked = 0, outside = 0; const sx = v.x, sy = v.y;
+  for (let i = 0; i < 20 * 600; i++) { w.vendorStep(v, 0.1, Date.now()); if (S.blockedAt(w.map, v.x, v.y)) blocked++; const tx = Math.floor(v.x / TS), ty = Math.floor(v.y / TS); if (!inBox(tx, ty)) outside++; for (const [rx, ry] of v.route) if (Math.abs(tx - rx) <= 1 && Math.abs(ty - ry) <= 1) seen.add(rx + ',' + ry); }
   assert.strictEqual(blocked, 0, 'ป้าต้องไม่เดินชนสิ่งกีดขวาง');
-  assert.deepStrictEqual([...seen].sort(), ['M', 'N', 'S'], 'เดินจริง 20 นาทีต้องผ่านครบทั้ง 3 ย่าน');
+  assert.strictEqual(outside, 0, 'ป้าต้องไม่ออกนอกกรอบใจกลางเมือง');
+  assert.strictEqual(seen.size, v.route.length, 'เดินจริง 20 นาทีต้องผ่านครบทุกจุดของวง');
   v.x = sx; v.y = sy; v.path = []; v.ri = 0;
-  console.log('  เส้นทาง: ผ่านเหนือ/กลาง/ใต้ ต่อถึงกัน ไม่ชน ไม่ทับตู้');
+  console.log('  เส้นทาง: วงกลางเมือง ' + tiles + ' ช่อง ต่อถึงกัน ไม่ชน ไม่ออกกรอบ ไม่ใกล้กองไฟ');
 }
 
 // ---- คุย: ต้องอยู่ในระยะ • ระหว่างคุยต้องหยุด ----
