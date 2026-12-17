@@ -4698,7 +4698,7 @@ function drawPlayer(p, now, cx) {
 const blinkOf = (c, now) => ((now / 1000 + (c.id || 0) * 1.3) % 4) < 0.14;
 const blush = (bx, by, r) => { ctx.fillStyle = 'rgba(255,120,145,.55)'; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); };
 // สัตว์: สไปรต์พิกเซลจาก pixelui.js (หันขวา ซ้ายพลิกกลับ) ส่วนอีโมจิผลผลิต/หัวใจลอยเหนือหัววาดแบบพิกเซลเช่นกัน
-const ANIMAL_SHADOW = { chicken: [7, 3, 7], duck: [7, 3, 7], sheep: [13, 4, 10], cow: [15, 5, 11], pig: [12, 4, 9], alpaca: [13, 4, 10], horse: [16, 5, 12], boar: [12, 4, 9], turkey: [11, 4, 10], goat: [13, 4, 10]};
+const ANIMAL_SHADOW = { chicken: [10, 3, 7], duck: [7, 3, 7], sheep: [13, 4, 10], cow: [15, 5, 11], pig: [12, 4, 9], alpaca: [13, 4, 10], horse: [16, 5, 12], boar: [12, 4, 9], turkey: [11, 4, 10], goat: [13, 4, 10]};
 const ANIMAL_STEP = { chicken: 5, duck: 4.5, pig: 4, sheep: 3.5, cow: 3, alpaca: 3.5, horse: 3.5, boar: 4, turkey: 4.5, goat: 3.5}; // เฟรมเดินต่อวินาที (ตัวใหญ่ก้าวช้ากว่า)
 function drawAnimalPx(type, c, now, top, prodE) {
   const x = c.x, y = c.y, moving = !!c.moving, sh = ANIMAL_SHADOW[type] || ANIMAL_SHADOW.pig; // กันสัตว์ชนิดใหม่ที่ลืมใส่เงา (เคยทำให้วาดล้มทั้งเฟรม)
@@ -4717,7 +4717,7 @@ function drawHorse(c, now) { drawAnimalPx('horse', c, now, 20, '🍼'); }
 function drawBoar(c, now) { drawAnimalPx('boar', c, now, 18, '🌰'); }
 function drawTurkey(c, now) { drawAnimalPx('turkey', c, now, 26, '🪺'); }
 function drawGoat(c, now) { drawAnimalPx('goat', c, now, 28, '🧉'); }
-const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 14, duck: 14, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 20, horse: 20, boar: 18, turkey: 22, goat: 24 };
+const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 19, duck: 14, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 20, horse: 20, boar: 18, turkey: 22, goat: 24 };
 function animalFx(c, now, top) { // หัวใจลอยตอนเพิ่งได้กินอาหาร / ความสุขเล็กๆ ตอนอิ่มดี / ประกายตอนมีผลผลิตพร้อมเก็บ
   const h = c.h === undefined ? 100 : c.h, t = now / 1000, ph = (t + (c.id || 0) * 3.7) % 9;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -4731,7 +4731,7 @@ function animalFx(c, now, top) { // หัวใจลอยตอนเพิ�
     ctx.font = `bold 8px ${FONT}`; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = '#2a2218'; ctx.strokeText(c.on, c.x, c.y + 16); ctx.fillStyle = '#d8c8a8'; ctx.fillText(c.on, c.x, c.y + 16);
   }
 }
-function drawChicken(c, now) { drawAnimalPx('chicken', c, now, 14, '🥚'); }
+function drawChicken(c, now) { drawAnimalPx('chicken', c, now, 19, '🥚'); }
 function drawCow(c, now) { drawAnimalPx('cow', c, now, 20, '🥛'); }
 function drawPig(c, now) { drawAnimalPx('pig', c, now, 18, '🍄'); }
 function drawBee(c, now) { // ผึ้ง: บินวนรอบรังเล็กๆ ปีกกระพือเร็ว ลอยเหนือพื้นนิดหน่อย • มีน้ำผึ้งพร้อมเก็บให้เห็นเป็น 🍯 เหนือหัว
