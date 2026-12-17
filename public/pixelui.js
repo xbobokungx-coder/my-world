@@ -554,7 +554,7 @@ const PixelUI = (() => {
   } };
   // ชีตสัตว์จาก My_Art (ทีละชนิด): แถว 0 ข้าง(หันขวา ซ้ายพลิก) 1 หน้า 2 หลัง • คอลัมน์ 0 ยืน 1-2 เดิน 3 จิก • ช่อง cw×ch วาด ×2 จุดยึดเดียวกับสไปรต์โค้ด • โหลดไม่สำเร็จ = ใช้โค้ดวาดเดิม (ตั้ง sprites[type] = null เพื่อปิด)
   const sprites = { chicken: { src: 'pack/animals/chicken-b-sheet.png', cw: 36, ch: 28, cols: 3, rows: 4, px1: true, leftFirst: true, foot: 12, eatCol: 2, walkCols: [1, 0], peckToggle: true, rowDx: [-4, -4, -4, -4], img: null }, // ไก่ B: ชีตพิกเซล 1:1 เฟรม 36x28 แถว ซ้าย/ขวา/หน้า/หลัง คอลัมน์ ยืน/เดิน/จิก เท้าล่างแถว 24 (วางเท้า +7)
-    duck: { src: 'pack/animals/duck-sheet.png', cw: 16, ch: 12, cols: 5, rows: 3, foot: 10, img: null, eatCol: 3, blinkCol: 4 },
+    duck: { src: 'pack/animals/duck-b-sheet.png', cw: 36, ch: 28, cols: 3, rows: 4, px1: true, leftFirst: true, foot: 12, eatCol: 2, walkCols: [1, 0], peckToggle: true, rowDx: [-4, -4, -4, -4], img: null }, // เป็ดมัลลาร์ด B: ชีต 1:1 เหมือนไก่
     bee: { src: 'pack/animals/bee-sheet.png', cw: 9, ch: 7, cols: 2, rows: 1, img: null, flap: true, outline: true },
     cow: { src: 'pack/animals/cow-sheet.png', cw: 31, ch: 20, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6], rowDy: [2, 0, 0] },
     pig: { src: 'pack/animals/pig-sheet.png', cw: 26, ch: 15, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6] },

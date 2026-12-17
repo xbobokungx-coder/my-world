@@ -4698,26 +4698,26 @@ function drawPlayer(p, now, cx) {
 const blinkOf = (c, now) => ((now / 1000 + (c.id || 0) * 1.3) % 4) < 0.14;
 const blush = (bx, by, r) => { ctx.fillStyle = 'rgba(255,120,145,.55)'; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); };
 // สัตว์: สไปรต์พิกเซลจาก pixelui.js (หันขวา ซ้ายพลิกกลับ) ส่วนอีโมจิผลผลิต/หัวใจลอยเหนือหัววาดแบบพิกเซลเช่นกัน
-const ANIMAL_SHADOW = { chicken: [10, 3, 7], duck: [7, 3, 7], sheep: [13, 4, 10], cow: [15, 5, 11], pig: [12, 4, 9], alpaca: [13, 4, 10], horse: [16, 5, 12], boar: [12, 4, 9], turkey: [11, 4, 10], goat: [13, 4, 10]};
+const ANIMAL_SHADOW = { chicken: [10, 3, 7], duck: [10, 3, 7], sheep: [13, 4, 10], cow: [15, 5, 11], pig: [12, 4, 9], alpaca: [13, 4, 10], horse: [16, 5, 12], boar: [12, 4, 9], turkey: [11, 4, 10], goat: [13, 4, 10]};
 const ANIMAL_STEP = { chicken: 5, duck: 4.5, pig: 4, sheep: 3.5, cow: 3, alpaca: 3.5, horse: 3.5, boar: 4, turkey: 4.5, goat: 3.5}; // เฟรมเดินต่อวินาที (ตัวใหญ่ก้าวช้ากว่า)
 function drawAnimalPx(type, c, now, top, prodE) {
   const x = c.x, y = c.y, moving = !!c.moving, sh = ANIMAL_SHADOW[type] || ANIMAL_SHADOW.pig; // กันสัตว์ชนิดใหม่ที่ลืมใส่เงา (เคยทำให้วาดล้มทั้งเฟรม)
   const eat = !moving && (c.still || 0) > 0.8 && !c.sick && !c.prod && ((c.happyAt && now - c.happyAt < 1800) || ((now / 1000 + (c.id || 0) * 2.7) % 11) < 3); // หยุดนิ่งสักพักแล้วค่อยก้มกิน ไม่ก้มทันทีที่หยุด
   ctx.fillStyle = 'rgba(38,40,16,.3)'; ctx.beginPath(); ctx.ellipse(x, y + sh[2], sh[0], sh[1], 0, 0, 7); ctx.fill();
-  const step = eat ? (((now / (type === 'chicken' ? 900 : 1500) + (c.id || 0) * 0.37) % 1) > 0.8 ? 1 : 0) : moving ? Math.floor(c.anim * (ANIMAL_STEP[type] || 4)) % 2 : 0;
+  const step = eat ? (((now / (type === 'chicken' || type === 'duck' ? 900 : 1500) + (c.id || 0) * 0.37) % 1) > 0.8 ? 1 : 0) : moving ? Math.floor(c.anim * (ANIMAL_STEP[type] || 4)) % 2 : 0;
   const hop = moving && (type === 'chicken' || type === 'duck') ? step : 0; // ไก่/เป็ดเด้งตัว 1 px ตามจังหวะก้าว
   PixelUI.animal(ctx, type, c, { f: c.lr || c.dx || 1, v: eat ? 's' : c.face || 's', eat, step, mv: moving, blink: blinkOf(c, now), prod: !!c.prod, hop });
   if (c.prod) PixelUI.world(ctx, prodE, x, y - top - 3 + Math.sin(now / 250) * 2, 14);
   else if (c.fed) PixelUI.world(ctx, '💗', x, y - top - 3, 14);
 }
-function drawDuck(c, now) { drawAnimalPx('duck', c, now, 14, '🥚'); }
+function drawDuck(c, now) { drawAnimalPx('duck', c, now, 19, '🥚'); }
 function drawSheep(c, now) { drawAnimalPx('sheep', c, now, 22, '🧶'); }
 function drawAlpaca(c, now) { drawAnimalPx('alpaca', c, now, 22, '🧵'); }
 function drawHorse(c, now) { drawAnimalPx('horse', c, now, 20, '🍼'); }
 function drawBoar(c, now) { drawAnimalPx('boar', c, now, 18, '🌰'); }
 function drawTurkey(c, now) { drawAnimalPx('turkey', c, now, 26, '🪺'); }
 function drawGoat(c, now) { drawAnimalPx('goat', c, now, 28, '🧉'); }
-const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 19, duck: 14, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 20, horse: 20, boar: 18, turkey: 22, goat: 24 };
+const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 19, duck: 19, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 20, horse: 20, boar: 18, turkey: 22, goat: 24 };
 function animalFx(c, now, top) { // หัวใจลอยตอนเพิ่งได้กินอาหาร / ความสุขเล็กๆ ตอนอิ่มดี / ประกายตอนมีผลผลิตพร้อมเก็บ
   const h = c.h === undefined ? 100 : c.h, t = now / 1000, ph = (t + (c.id || 0) * 3.7) % 9;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
