@@ -4738,7 +4738,7 @@ function drawBee(c, now) { // ผึ้ง: บินวนรอบรังเ
   const hov = 9 + Math.sin(now / 180 + (c.id || 0)) * 1.5;
   ctx.fillStyle = 'rgba(38,40,16,.22)'; ctx.beginPath(); ctx.ellipse(c.x, c.y + 6, 4, 1.4, 0, 0, 7); ctx.fill();
   PixelUI.animal(ctx, 'bee', c, { f: c.lr || c.dx || 1, step: Math.floor(now / 90) % 2, hop: hov });
-  if (c.prod) PixelUI.world(ctx, '🍯', c.x, c.y - hov - 19 + Math.sin(now / 250) * 2, 12); // ไอคอนลอยสูงขึ้น 5px ไม่บังตัวผึ้ง (ตัวผึ้งมีขอบ 22x18 ตามกรอบเดิม)
+  if (c.prod) PixelUI.world(ctx, '🍯', c.x, c.y - hov - (PixelUI.sprites.bee && !PixelUI.sprites.bee.off ? 19 : 14) + Math.sin(now / 250) * 2, 12); // ไอคอนลอยสูงขึ้น 5px ไม่บังตัวผึ้ง (ตัวผึ้งมีขอบ 22x18 ตามกรอบเดิม)
 }
 // รังผึ้ง (ลัง) ตั้งข้างต้นไม้ถาวร • ขึ้นไอคอนน้ำผึ้งเมื่อมีผึ้งที่รังนี้ผลิตน้ำผึ้งเสร็จแล้ว
 function drawHive(hx, hy, now) {
