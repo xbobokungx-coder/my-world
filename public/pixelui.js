@@ -562,7 +562,7 @@ const PixelUI = (() => {
     goat: { src: 'pack/animals/goat-sheet.png', cw: 24, ch: 17, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -8, -8], rowDy: [2, 2, 2] },
     boar: { src: 'pack/animals/boar-sheet.png', cw: 26, ch: 15, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6] },
     horse: { src: 'pack/animals/horse-sheet.png', cw: 31, ch: 20, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -6, -6], rowDy: [1, 0, 0] },
-    alpaca: { src: 'pack/animals/alpaca-sheet.png', cw: 25, ch: 20, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -4, -4], rowDy: [-4, -4, -4] },
+    alpaca: { src: 'pack/animals/alpaca-b-sheet.png', cw: 64, ch: 48, cols: 4, rows: 3, px1: true, sideFlip: true, foot: 21, eatCol: 3, walkCols: [1, 2], peckToggle: true, rowDx: [-10, -10, -10], img: null }, // อัลปาก้า: ชีต 1:1 เฟรม 64x48 แถว ข้างหันขวา/หน้า/หลัง คอลัมน์ ยืน/เดินA/เดินB/ก้มกิน เท้าล่างแถว 42
     sheep: { src: 'pack/animals/sheep-sheet.png', cw: 25, ch: 17, cols: 5, rows: 3, img: null, eatCol: 3, blinkCol: 4, alignOld: true, outline: false, rowDx: [0, -4, -4], ready: { src: 'pack/animals/sheep-ready.png', img: null } } }; // ready = ชีตตอนมีผลผลิตพร้อมเก็บ (o.prod) ขนฟูขึ้น 1px // rowDx/rowDy = ชดเชยต่อแถว: หน้า/หลังกึ่งกลางเซลล์ไม่ตรงสไปรต์เดิม → ขยับซ้าย; rowDy ลงให้เท้าเท่าเดิม // alignOld = วางเซลล์ที่จุดเริ่มสไปรต์โค้ดเดิม (ตัด outline 1px) แทนยึดเท้า // outline = เติมขอบดำ 1px รอบเฟรมตอนวาดด้วย addOutline เดียวกับสไปรต์โค้ด // flap = ผึ้ง: 2 เฟรมปีก (step 1 = ปีกขึ้น) // peckToggle = จิกสลับกับท่ายืน (ไก่) • eatCol/blinkCol = คอลัมน์ในชีตเดียวกัน
   function outlined(sp, col) { // เฟรมที่เติมขอบแล้ว (แคชต่อคอลัมน์) ช่องว่างรอบ 1px
     const f = sp.frames || (sp.frames = []); if (!f[col]) { const c = cv(sp.cw + 2, sp.ch + 2); c.getContext('2d').drawImage(sp.img, col * sp.cw, 0, sp.cw, sp.ch, 1, 1, sp.cw, sp.ch); addOutline(c); f[col] = c; } return f[col]; }
@@ -573,9 +573,11 @@ const PixelUI = (() => {
   function animal(ctx, type, c, o) { // o: { f: -1|1 ทิศ, step: 0|1 เฟรมเดิน, blink, prod, hop, v: 's'|'f'|'b' มุมมอง (หน้า/หลังไม่พลิก), eat: ก้มกิน }
     const sp = sheetOf(type);
     if (sp && sp.px1) { // ชีตพิกเซลเกม 1:1 (ไม่คูณ 2) 4 ทิศแยกเฟรม: แถว 0=ขวา 1=ซ้าย (leftFirst:true = สลับ) 2=หน้า 3=หลัง (ไม่พลิกภาพ) คอลัมน์ ยืน/เดินA/เดินB/กิน/กะพริบ (ช่องที่ชีตไม่มี = ใช้ท่ายืน)
-      const d0 = A[type], row = o.v === 'f' ? 2 : o.v === 'b' ? 3 : (o.f < 0) !== !!sp.leftFirst ? 1 : 0, eatC = sp.eatCol === undefined ? 3 : sp.eatCol, pick = n => (n < sp.cols ? n : 0), col = o.eat ? pick(sp.peckToggle && !o.step ? 0 : eatC) : o.mv ? (sp.walkCols ? sp.walkCols[o.step & 1] : pick(1 + (o.step & 1))) : sp.blinkCol !== undefined && o.blink ? pick(sp.blinkCol) : 0; // walkCols = คอลัมน์ต่อจังหวะก้าว (ชีตมีท่าเดินท่าเดียว: สลับเดิน/ยืน)
+      const d0 = A[type], row = sp.sideFlip ? (o.v === 'f' ? 1 : o.v === 'b' ? 2 : 0) : o.v === 'f' ? 2 : o.v === 'b' ? 3 : (o.f < 0) !== !!sp.leftFirst ? 1 : 0, eatC = sp.eatCol === undefined ? 3 : sp.eatCol, pick = n => (n < sp.cols ? n : 0), col = o.eat ? pick(sp.peckToggle && !o.step ? 0 : eatC) : o.mv ? (sp.walkCols ? sp.walkCols[o.step & 1] : pick(1 + (o.step & 1))) : sp.blinkCol !== undefined && o.blink ? pick(sp.blinkCol) : 0; // walkCols = คอลัมน์ต่อจังหวะก้าว (ชีตมีท่าเดินท่าเดียว: สลับเดิน/ยืน)
       const top0 = Math.round(c.y + d0.ground + 1 - (sp.foot * 2 + 1) - (o.hop || 0)), left = Math.round(c.x) - (d0.cx + 1) * 2 + (sp.rowDx ? sp.rowDx[row] : 0);
-      ctx.imageSmoothingEnabled = false; ctx.drawImage(sp.img, col * sp.cw, row * sp.ch, sp.cw, sp.ch, left, top0, sp.cw, sp.ch);
+      ctx.imageSmoothingEnabled = false;
+      if (sp.sideFlip && row === 0 && o.f < 0) { ctx.save(); ctx.translate(Math.round(c.x), 0); ctx.scale(-1, 1); ctx.drawImage(sp.img, col * sp.cw, row * sp.ch, sp.cw, sp.ch, -(left - Math.round(c.x) + sp.cw), top0, sp.cw, sp.ch); ctx.restore(); } // sideFlip: ชีตมีด้านข้างหันขวาอย่างเดียว ซ้ายพลิกภาพ (หน้า/หลังไม่พลิก)
+      else ctx.drawImage(sp.img, col * sp.cw, row * sp.ch, sp.cw, sp.ch, left, top0, sp.cw, sp.ch);
       return;
     }
     if (sp) { // ชีตจริง: เลือกแถวตามมุมมอง คอลัมน์ตามท่า (กินหญ้า = จิกเป็นจังหวะ เดิน = สลับเฟรม 1-2)

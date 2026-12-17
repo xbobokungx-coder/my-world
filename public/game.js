@@ -4712,12 +4712,12 @@ function drawAnimalPx(type, c, now, top, prodE) {
 }
 function drawDuck(c, now) { drawAnimalPx('duck', c, now, 19, '🥚'); }
 function drawSheep(c, now) { drawAnimalPx('sheep', c, now, 22, '🧶'); }
-function drawAlpaca(c, now) { drawAnimalPx('alpaca', c, now, 22, '🧵'); }
+function drawAlpaca(c, now) { drawAnimalPx('alpaca', c, now, 30, '🧵'); }
 function drawHorse(c, now) { drawAnimalPx('horse', c, now, 20, '🍼'); }
 function drawBoar(c, now) { drawAnimalPx('boar', c, now, 18, '🌰'); }
 function drawTurkey(c, now) { drawAnimalPx('turkey', c, now, 26, '🪺'); }
 function drawGoat(c, now) { drawAnimalPx('goat', c, now, 28, '🧉'); }
-const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 19, duck: 19, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 20, horse: 20, boar: 18, turkey: 22, goat: 24 };
+const ANIMAL_DRAW = { duck: drawDuck, sheep: drawSheep, bee: drawBee, alpaca: drawAlpaca, horse: drawHorse, boar: drawBoar, turkey: drawTurkey, goat: drawGoat }, ANIMAL_TOP = { chicken: 19, duck: 19, pig: 18, cow: 20, sheep: 20, bee: 9, alpaca: 30, horse: 20, boar: 18, turkey: 22, goat: 24 };
 function animalFx(c, now, top) { // หัวใจลอยตอนเพิ่งได้กินอาหาร / ความสุขเล็กๆ ตอนอิ่มดี / ประกายตอนมีผลผลิตพร้อมเก็บ
   const h = c.h === undefined ? 100 : c.h, t = now / 1000, ph = (t + (c.id || 0) * 3.7) % 9;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
