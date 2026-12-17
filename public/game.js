@@ -1073,12 +1073,12 @@ function lottoPrizeAmt(P, pot) { return Math.max(P.min || 0, Math.min(Math.floor
 let luckSt = null;
 
 const vendorNpc = () => { for (const n of npcs.values()) if (n.vd) return n; return null; };
-let vendorImg = null;
-function vendorSheet() { if (!vendorImg) { vendorImg = new Image(); vendorImg.src = 'pack/npc/lotto-seller-864x384.png'; /* โหลดทุกโหมด: ป้าแดงเป็นตัวละครของฟีเจอร์ ไม่ใช่ภาพธีม */ } return vendorImg.complete && vendorImg.naturalWidth >= 864 ? vendorImg : null; } // จุดเสียบชีตจริงของ My_Art: เปลี่ยนไฟล์นี้ (แถว 1 ลง 9 • 2 ขวา 5 • 3 ขึ้น 9 เฟรม ช่อง 96 ซ้ายสะท้อนจากขวา)
+let vendorImg = null; const VENDOR_FRAMES = 2; // จำนวนเฟรมต่อทิศในชีตป้าแดง (ชีตเดิม 9/5/9 + ซ้ายพลิก ถูกแทนด้วยชีต 4 ทิศจริง)
+function vendorSheet() { if (!vendorImg) { vendorImg = new Image(); vendorImg.src = 'pack/npc/lotto-seller-864x384.png?v=2'; /* โหลดทุกโหมด: ป้าแดงเป็นตัวละครของฟีเจอร์ ไม่ใช่ภาพธีม */ } return vendorImg.complete && vendorImg.naturalWidth >= 864 ? vendorImg : null; } // จุดเสียบชีตจริงของ My_Art: เปลี่ยนไฟล์นี้ (แถว 1 ลง 9 • 2 ขวา 5 • 3 ขึ้น 9 เฟรม ช่อง 96 ซ้ายสะท้อนจากขวา)
 function drawVendor(n, now) { // วาดป้าแดงจากชีต • true = วาดแล้ว • false = ชีตยังไม่พร้อม ให้ใช้ตัวคนเดิมแทน
   const im = vendorSheet(); if (!im) return false;
-  const d = n.dir | 0, row = d === 0 ? 1 : d === 1 ? 3 : 2, cnt = row === 2 ? 5 : 9, still = n.tk || !n.moving, fr = still ? 0 : Math.floor(now / 110) % cnt, k = 0.75, W = Math.round(96 * k), fx = Math.round(n.x), fy = Math.round(n.y + 10 - 84 * k);
-  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(fx, 0); if (d === 2) ctx.scale(-1, 1);
+  const d = n.dir | 0, row = d === 0 ? 1 : d === 1 ? 3 : d === 2 ? 0 : 2, cnt = VENDOR_FRAMES, still = n.tk || !n.moving, fr = still ? 0 : Math.floor(now / (cnt > 4 ? 110 : 200)) % cnt, k = 0.75, W = Math.round(96 * k), fx = Math.round(n.x), fy = Math.round(n.y + 10 - 84 * k); // ชีตใหม่: แถว 0 ซ้าย • 1 หน้า • 2 ขวา • 3 หลัง (ซ้ายวาดจริง ไม่พลิก) VENDOR_FRAMES เฟรมต่อทิศ
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(fx, 0);
   ctx.drawImage(im, fr * 96, row * 96, 96, 96, -W / 2, fy, W, W); ctx.restore();
   ctx.font = `bold 9px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; const nw = Math.ceil(ctx.measureText(n.name).width) + 6, ny = fy + 14;
   ctx.fillStyle = 'rgba(42,27,20,.75)'; ctx.fillRect(Math.round(n.x - nw / 2), ny - 10, nw, 11); ctx.fillStyle = '#fff3d6'; ctx.fillText(n.name, n.x, ny - 1);
